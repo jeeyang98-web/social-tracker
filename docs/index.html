@@ -262,6 +262,10 @@ const DataSource = {
       if(emb){try{this.real[k]=JSON.parse(emb.textContent);continue}catch(e){}}
       try{const r=await fetch(`data/${k}.json`,{cache:'no-store'}); if(r.ok) this.real[k]=await r.json()}catch(e){}
     }
+    // 수집 대상 협업 게시물 목록 (config/collab_posts.json 사본)
+    const emb=document.getElementById('data-collab');
+    if(emb){try{this.collabList=JSON.parse(emb.textContent)}catch(e){}}
+    else{try{const r=await fetch('data/collab_posts.json',{cache:'no-store'}); if(r.ok) this.collabList=await r.json()}catch(e){}}
   },
   isReal(platform){return Boolean(this.real[platform])},
   // 실제 데이터에 이 키워드가 있는지 (수집 설정에 없는 키워드는 false)
@@ -291,6 +295,7 @@ const DataSource = {
   },
   // 반환: {views, likes, comments, shares, history:[{date, views}]}
   async postMetrics(post){
+    if(post.fromList && !this.isReal(post.platform)) return {views:0,likes:0,comments:0,shares:0,history:[],pending:true,reason:'connect'};
     if(post.platform==='youtube' && this.isReal('youtube')){
       const rec=this.real.youtube.posts?.[youtubeId(post.url)];
       if(!rec) return {views:0,likes:0,comments:0,shares:0,history:[],pending:true};
@@ -482,13 +487,13 @@ async function renderCollab(){
   $('#collab-table').innerHTML=`<thead><tr><th>플랫폼</th><th>크리에이터</th><th>캠페인</th><th>게시일</th><th class="num">조회수</th><th class="num">좋아요</th><th class="num">댓글</th><th class="num">공유</th><th class="num">ER</th><th>조회수 추이</th><th>링크</th><th></th></tr></thead><tbody>`+
     (list.map((p,j)=>{const m=ms[j], er=m.views?(m.likes+m.comments+m.shares)/m.views*100:0;
       return `<tr class="clickable${p.i===state.selPost?' sel':''}" data-i="${p.i}">
-        <td>${pfBadge(p.platform,true)}</td><td class="kw">${esc(p.creator||'-')}${p.example?'<span class="ex">예시</span>':''}</td><td>${esc(p.campaign||'-')}</td><td class="num">${esc(p.date)}</td>
-        ${m.pending?'<td class="num" colspan="4"><span class="sub" title="config/collab_posts.json 에 추가하면 다음 수집부터 기록합니다">수집 전</span></td>':`<td class="num">${fmt(m.views)}</td><td class="num">${fmt(m.likes)}</td><td class="num">${fmt(m.comments)}</td><td class="num">${p.platform==='youtube'&&DataSource.isReal('youtube')?'<span class="sub" title="유튜브 API는 공유 수를 제공하지 않습니다">-</span>':fmt(m.shares)}</td>`}
-        <td class="num"><b>${er.toFixed(2)}%</b></td><td>${sparkline(m.history.map(h=>h.views),color(p.platform))}</td>
+        <td>${pfBadge(p.platform,true)}</td><td class="kw">${esc(p.creator||'-')}${p.example?'<span class="ex">예시</span>':''}</td><td>${esc(p.campaign||'-')}</td><td class="num">${esc(p.date||'-')}</td>
+        ${m.pending?(m.reason==='connect'?'<td class="num" colspan="4"><span class="sub" title="이 플랫폼은 아직 수집 연동 전입니다. 수집 연동 탭을 참고하세요">연동 전</span></td>':'<td class="num" colspan="4"><span class="sub" title="config/collab_posts.json 에 추가하면 다음 수집부터 기록합니다">수집 전</span></td>'):`<td class="num">${fmt(m.views)}</td><td class="num">${fmt(m.likes)}</td><td class="num">${fmt(m.comments)}</td><td class="num">${p.platform==='youtube'&&DataSource.isReal('youtube')?'<span class="sub" title="유튜브 API는 공유 수를 제공하지 않습니다">-</span>':fmt(m.shares)}</td>`}
+        <td class="num">${m.pending?'<span class="sub">-</span>':`<b>${er.toFixed(2)}%</b>`}</td><td>${sparkline(m.history.map(h=>h.views),color(p.platform))}</td>
         <td><a class="link" href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.url.replace(/^https?:\/\/(www\.)?/,''))}</a></td>
-        <td><button class="icon-btn" data-cdel="${p.i}" aria-label="삭제" title="삭제">×</button></td></tr>`}).join('') || '<tr><td colspan="12" class="sub">협업 게시물 링크를 등록하면 여기에 표시됩니다.</td></tr>')+'</tbody>';
+        <td>${p.fromList?'':`<button class="icon-btn" data-cdel="${p.i}" aria-label="삭제" title="삭제">×</button>`}</td></tr>`}).join('') || '<tr><td colspan="12" class="sub">협업 게시물 링크를 등록하면 여기에 표시됩니다.</td></tr>')+'</tbody>';
   $('#collab-table').querySelectorAll('tr[data-i]').forEach(tr=>tr.onclick=e=>{if(e.target.closest('[data-cdel],a'))return;state.selPost=+tr.dataset.i;renderCollab()});
-  $('#collab-table').querySelectorAll('[data-cdel]').forEach(b=>b.onclick=()=>{state.posts.splice(+b.dataset.cdel,1);store.set('posts',state.posts);renderCollab()});
+  $('#collab-table').querySelectorAll('[data-cdel]').forEach(b=>b.onclick=()=>{state.posts.splice(+b.dataset.cdel,1);saveLocalPosts();renderCollab()});
   const sp=state.posts[state.selPost];
   if(sp){
     const m=await DataSource.postMetrics(sp);
@@ -506,7 +511,7 @@ $('#collab-form').onsubmit=e=>{
   const date=$('#c-date').value||iso(today);
   if(new Date(date)>today){$('#c-msg').textContent='게시일은 오늘 이전이어야 합니다.';return}
   state.posts.unshift({url,platform:pf,creator:$('#c-creator').value.trim(),campaign:$('#c-campaign').value.trim(),date});
-  state.selPost=0; store.set('posts',state.posts);
+  state.selPost=0; saveLocalPosts();
   ['#c-url','#c-creator'].forEach(s=>$(s).value=''); $('#c-msg').textContent=''; renderCollab();
 };
 
@@ -532,11 +537,24 @@ const API_INFO = [
 $('#api-grid').innerHTML = API_INFO.map(a=>`<article class="api"><header>${pfBadge(a.k)}<h3>${PLATFORMS[a.k].name}</h3><span class="lvl ${a.lvl}">${a.lvlT}</span></header>
   <dl><div><dt>키워드 게시물 수</dt><dd>${a.kw}</dd></div><div><dt>협업 게시물 인게이지먼트</dt><dd>${a.co}</dd></div><div><dt>준비할 것</dt><dd>${a.need}</dd></div></dl></article>`).join('');
 
+// 이 브라우저에서 직접 추가한 게시물만 저장 (수집 목록에서 온 게시물은 저장소가 원본)
+function saveLocalPosts(){store.set('posts', state.posts.filter(p=>!p.fromList))}
+
 DataSource.load().then(()=>{
+  if(DataSource.collabList?.length){
+    const list = DataSource.collabList.map(p=>({...p, platform:p.platform||detectPlatform(p.url), fromList:true}));
+    const seen = new Set(list.map(p=>youtubeId(p.url)||p.url));
+    const local = state.posts.filter(p=>!p.example && !p.fromList && !seen.has(youtubeId(p.url)||p.url));
+    state.posts = [...list, ...local];
+  }
   const realPf = PF_KEYS.filter(k=>DataSource.isReal(k));
   if(realPf.length){
     $('#data-pill').textContent = `${realPf.map(k=>PLATFORMS[k].name).join('·')} 실데이터 · 나머지 샘플`;
-    if(!store.get('keywords',null)){state.keywords=Object.keys(DataSource.real.youtube?.keywords||{}).length?Object.keys(DataSource.real.youtube.keywords):DEFAULT_KW; state.selKw=state.keywords[0]||null}
+    const realKw = Object.keys(DataSource.real.youtube?.keywords||{});
+    if(realKw.length){
+      const extra = (store.get('keywords',[])||[]).filter(k=>!realKw.includes(k) && !DEFAULT_KW.includes(k));
+      state.keywords=[...realKw, ...extra]; state.selKw=state.keywords[0]||null;
+    }
   }
   setTab(state.tab);
 });

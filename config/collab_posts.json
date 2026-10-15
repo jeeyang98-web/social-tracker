@@ -1,3 +1,681 @@
 [
- { "url": "https://www.youtube.com/shorts/3sBU6xW9Q2A", "creator": "iriyamakaedeofficial", "campaign": "립칠러&블러쉬(기존호수)", "date": "2026-06-21" }
+ {
+  "url": "https://www.youtube.com/shorts/3sBU6xW9Q2A",
+  "creator": "iriyamakaedeofficial",
+  "campaign": "립칠러&블러쉬(기존호수)",
+  "date": "2026-06-21",
+  "platform": "youtube"
+ },
+ {
+  "url": "https://www.instagram.com/p/DbEz5U6E9ll/",
+  "platform": "instagram",
+  "creator": "るるたろす",
+  "campaign": "7월 · オールオーバーフェイス",
+  "date": "",
+  "source": "7월 바이럴"
+ },
+ {
+  "url": "https://www.instagram.com/p/DbJy-FNElwp/",
+  "platform": "instagram",
+  "creator": "_mii_beauty__",
+  "campaign": "7월 · オールオーバーフェイス",
+  "date": "",
+  "source": "7월 바이럴"
+ },
+ {
+  "url": "https://www.instagram.com/p/Dbb6MCuT81L/",
+  "platform": "instagram",
+  "creator": "ころさこた",
+  "campaign": "7월 · オールオーバーフェイス",
+  "date": "",
+  "source": "7월 바이럴"
+ },
+ {
+  "url": "https://www.instagram.com/p/DZ4F52VjyA_/",
+  "platform": "instagram",
+  "creator": "ユナ",
+  "campaign": "7월 · クラウドリップチラー",
+  "date": "",
+  "source": "7월 바이럴"
+ },
+ {
+  "url": "https://www.instagram.com/p/DaFWE9OAUGO/",
+  "platform": "instagram",
+  "creator": "Lin",
+  "campaign": "7월 · クラウドリップチラー",
+  "date": "",
+  "source": "7월 바이럴"
+ },
+ {
+  "url": "https://www.instagram.com/p/Da95S8rmFm6/",
+  "platform": "instagram",
+  "creator": "yuna",
+  "campaign": "7월 · クラウドリップチラー",
+  "date": "",
+  "source": "7월 바이럴"
+ },
+ {
+  "url": "https://www.instagram.com/p/Da7CnVUkY1S/",
+  "platform": "instagram",
+  "creator": "まりな",
+  "campaign": "7월 · クラウドリップチラー",
+  "date": "",
+  "source": "7월 바이럴"
+ },
+ {
+  "url": "https://www.instagram.com/p/Da5LQ4SkmxU/",
+  "platform": "instagram",
+  "creator": "あすか",
+  "campaign": "7월 · クラウドリップチラー",
+  "date": "",
+  "source": "7월 바이럴"
+ },
+ {
+  "url": "https://www.instagram.com/p/Da-nC5DE3WH/",
+  "platform": "instagram",
+  "creator": "まりこ",
+  "campaign": "7월 · クラウドリップチラー",
+  "date": "",
+  "source": "7월 바이럴"
+ },
+ {
+  "url": "https://www.instagram.com/p/Da5JIgVE-vd/",
+  "platform": "instagram",
+  "creator": "あゆ",
+  "campaign": "7월 · クラウドリップチラー",
+  "date": "",
+  "source": "7월 바이럴"
+ },
+ {
+  "url": "https://www.instagram.com/p/Da7rcg3E2hY/",
+  "platform": "instagram",
+  "creator": "どら焼き",
+  "campaign": "7월 · クラウドリップチラー",
+  "date": "",
+  "source": "7월 바이럴"
+ },
+ {
+  "url": "https://www.instagram.com/p/Da-ZXgsEomz/",
+  "platform": "instagram",
+  "creator": "ayaka",
+  "campaign": "7월 · クラウドリップチラー&オールオーバーフェイス",
+  "date": "",
+  "source": "7월 바이럴"
+ },
+ {
+  "url": "https://www.instagram.com/p/DaH66megSO9/",
+  "platform": "instagram",
+  "creator": "Lin",
+  "campaign": "7월 · クラウドリップチラー&オールオーバーフェイス",
+  "date": "",
+  "source": "7월 바이럴"
+ },
+ {
+  "url": "https://www.instagram.com/p/DbdOCpfE9lt/",
+  "platform": "instagram",
+  "creator": "miki",
+  "campaign": "7월 · クラウドリップチラー&オールオーバーフェイス",
+  "date": "",
+  "source": "7월 바이럴"
+ },
+ {
+  "url": "https://www.instagram.com/p/Da5NaO2mE7E/",
+  "platform": "instagram",
+  "creator": "sora",
+  "campaign": "7월 · クラウドリップチラー&オールオーバーフェイス",
+  "date": "",
+  "source": "7월 바이럴"
+ },
+ {
+  "url": "https://www.instagram.com/p/DbIp68FCTOU/",
+  "platform": "instagram",
+  "creator": "Yuna",
+  "campaign": "7월 · クラウドリップチラー&オールオーバーフェイス",
+  "date": "",
+  "source": "7월 바이럴"
+ },
+ {
+  "url": "https://www.instagram.com/p/Da5LgnwEjHD/",
+  "platform": "instagram",
+  "creator": "あすか",
+  "campaign": "7월 · クラウドリップチラー&オールオーバーフェイス",
+  "date": "",
+  "source": "7월 바이럴"
+ },
+ {
+  "url": "https://www.instagram.com/p/Da84f8pkyY3/",
+  "platform": "instagram",
+  "creator": "クミ",
+  "campaign": "7월 · クラウドリップチラー&オールオーバーフェイス",
+  "date": "",
+  "source": "7월 바이럴"
+ },
+ {
+  "url": "https://www.instagram.com/p/DbXtzuAk7U9/",
+  "platform": "instagram",
+  "creator": "ゆか",
+  "campaign": "7월 · クラウドリップチラー&オールオーバーフェイス",
+  "date": "",
+  "source": "7월 바이럴"
+ },
+ {
+  "url": "https://www.instagram.com/p/DbA4NV0k1PL/",
+  "platform": "instagram",
+  "creator": "ゆに",
+  "campaign": "7월 · クラウドリップチラー&オールオーバーフェイス",
+  "date": "",
+  "source": "7월 바이럴"
+ },
+ {
+  "url": "https://www.instagram.com/p/DbC8p5-CfYq/",
+  "platform": "instagram",
+  "creator": "よしの",
+  "campaign": "7월 · クラウドリップチラー&オールオーバーフェイス",
+  "date": "",
+  "source": "7월 바이럴"
+ },
+ {
+  "url": "https://www.instagram.com/p/DbH1u_5miKd/",
+  "platform": "instagram",
+  "creator": "りん",
+  "campaign": "7월 · クラウドリップチラー&オールオーバーフェイス",
+  "date": "",
+  "source": "7월 바이럴"
+ },
+ {
+  "url": "https://www.instagram.com/reel/DbaSvdxJvRg/",
+  "platform": "instagram",
+  "creator": "みーちゃん",
+  "campaign": "7월 · オールオーバーフェイス",
+  "date": "",
+  "source": "7월 바이럴"
+ },
+ {
+  "url": "https://www.instagram.com/reel/Da4_KFbTAzM/",
+  "platform": "instagram",
+  "creator": "Kimmy",
+  "campaign": "7월 · オールオーバーフェイス",
+  "date": "",
+  "source": "7월 바이럴"
+ },
+ {
+  "url": "https://www.instagram.com/reel/Da5B7-9T30l/",
+  "platform": "instagram",
+  "creator": "Miho",
+  "campaign": "7월 · オールオーバーフェイス",
+  "date": "",
+  "source": "7월 바이럴"
+ },
+ {
+  "url": "https://www.instagram.com/reel/Da4_hlnTH4Y/",
+  "platform": "instagram",
+  "creator": "min",
+  "campaign": "7월 · オールオーバーフェイス",
+  "date": "",
+  "source": "7월 바이럴"
+ },
+ {
+  "url": "https://www.instagram.com/reel/DbdL4SDT8BI/",
+  "platform": "instagram",
+  "creator": "まるまる365",
+  "campaign": "7월 · オールオーバーフェイス",
+  "date": "",
+  "source": "7월 바이럴"
+ },
+ {
+  "url": "https://www.instagram.com/reel/DbKXY7EuJ01/",
+  "platform": "instagram",
+  "creator": "coco",
+  "campaign": "7월 · オールオーバーフェイス",
+  "date": "",
+  "source": "7월 바이럴"
+ },
+ {
+  "url": "https://www.instagram.com/reel/DbAvdXdSwrz/",
+  "platform": "instagram",
+  "creator": "NAKA",
+  "campaign": "7월 · オールオーバーフェイス",
+  "date": "",
+  "source": "7월 바이럴"
+ },
+ {
+  "url": "https://www.instagram.com/reel/Da7FAv4hFvX/",
+  "platform": "instagram",
+  "creator": "レイナ",
+  "campaign": "7월 · オールオーバーフェイス",
+  "date": "",
+  "source": "7월 바이럴"
+ },
+ {
+  "url": "https://www.instagram.com/reel/Dbc0eoDv-sx/",
+  "platform": "instagram",
+  "creator": "HARU",
+  "campaign": "7월 · オールオーバーフェイス",
+  "date": "",
+  "source": "7월 바이럴"
+ },
+ {
+  "url": "https://www.instagram.com/reel/Da6TGDey1Fw/",
+  "platform": "instagram",
+  "creator": "からこ",
+  "campaign": "7월 · オールオーバーフェイス",
+  "date": "",
+  "source": "7월 바이럴"
+ },
+ {
+  "url": "https://www.instagram.com/reel/DbCeEKwypIq/",
+  "platform": "instagram",
+  "creator": "ライスコロッケ",
+  "campaign": "7월 · クラウドリップチラー",
+  "date": "",
+  "source": "7월 바이럴"
+ },
+ {
+  "url": "https://www.instagram.com/reel/Da7yuEuTn6L/",
+  "platform": "instagram",
+  "creator": "Miho",
+  "campaign": "7월 · クラウドリップチラー",
+  "date": "",
+  "source": "7월 바이럴"
+ },
+ {
+  "url": "https://www.instagram.com/reel/Da7PNIQt22z/",
+  "platform": "instagram",
+  "creator": "yuna",
+  "campaign": "7월 · クラウドリップチラー",
+  "date": "",
+  "source": "7월 바이럴"
+ },
+ {
+  "url": "https://www.instagram.com/reel/Da8p4BLyb0o/",
+  "platform": "instagram",
+  "creator": "KAGURA",
+  "campaign": "7월 · クラウドリップチラー",
+  "date": "",
+  "source": "7월 바이럴"
+ },
+ {
+  "url": "https://www.instagram.com/reel/Da4_PHCvpRL/",
+  "platform": "instagram",
+  "creator": "NAMI",
+  "campaign": "7월 · クラウドリップチラー&オールオーバーフェイス",
+  "date": "",
+  "source": "7월 바이럴"
+ },
+ {
+  "url": "https://www.instagram.com/reel/Da5hd25vwzN/",
+  "platform": "instagram",
+  "creator": "ゆうこ",
+  "campaign": "7월 · クラウドリップチラー&オールオーバーフェイス",
+  "date": "",
+  "source": "7월 바이럴"
+ },
+ {
+  "url": "https://www.instagram.com/reel/Da5CjoZNj4R/",
+  "platform": "instagram",
+  "creator": "みなみなみ",
+  "campaign": "7월 · クラウドリップチラー&オールオーバーフェイス",
+  "date": "",
+  "source": "7월 바이럴"
+ },
+ {
+  "url": "https://www.instagram.com/reel/DbDO9PNqimW/",
+  "platform": "instagram",
+  "creator": "エリ",
+  "campaign": "7월 · クラウドリップチラー&オールオーバーフェイス",
+  "date": "",
+  "source": "7월 바이럴"
+ },
+ {
+  "url": "https://www.instagram.com/reel/DbFgy1-JrTW/",
+  "platform": "instagram",
+  "creator": "牡蠣ちゃん",
+  "campaign": "7월 · クラウドリップチラー&オールオーバーフェイス",
+  "date": "",
+  "source": "7월 바이럴"
+ },
+ {
+  "url": "https://www.instagram.com/reel/DbZieYxJpt-/",
+  "platform": "instagram",
+  "creator": "オキアミ",
+  "campaign": "7월 · クラウドリップチラー&オールオーバーフェイス",
+  "date": "",
+  "source": "7월 바이럴"
+ },
+ {
+  "url": "https://www.instagram.com/reel/Da7Ex29BpEO/",
+  "platform": "instagram",
+  "creator": "レイナ",
+  "campaign": "7월 · クラウドリップチラー&オールオーバーフェイス",
+  "date": "",
+  "source": "7월 바이럴"
+ },
+ {
+  "url": "https://www.instagram.com/reel/Dbb6MCuT81L/",
+  "platform": "instagram",
+  "creator": "ころさこた",
+  "campaign": "7월 · クラウドリップチラー&オールオーバーフェイス",
+  "date": "",
+  "source": "7월 바이럴"
+ },
+ {
+  "url": "https://www.instagram.com/reel/DbDeEIsTW7D/",
+  "platform": "instagram",
+  "creator": "さえ",
+  "campaign": "7월 · クラウドリップチラー&オールオーバーフェイス",
+  "date": "",
+  "source": "7월 바이럴"
+ },
+ {
+  "url": "https://www.youtube.com/watch?v=yZ0LRFtmn_k",
+  "platform": "youtube",
+  "creator": "키리마루",
+  "campaign": "9월 메가와리 · 올 오버 페이스 블러쉬 FW",
+  "date": "2026-08-28",
+  "source": "9월 바이럴"
+ },
+ {
+  "url": "https://www.tiktok.com/@bibi000118/video/7678299995375701256",
+  "platform": "tiktok",
+  "creator": "모모호",
+  "campaign": "9월 메가와리 · 올 오버 페이스 블러쉬 FW",
+  "date": "2026-08-26",
+  "source": "9월 바이럴"
+ },
+ {
+  "url": "https://www.instagram.com/reel/DcnJlRJxvVe/",
+  "platform": "instagram",
+  "creator": "미즈키",
+  "campaign": "9월 메가와리 · 올 오버 페이스 블러쉬 FW",
+  "date": "2026-08-28",
+  "source": "9월 바이럴"
+ },
+ {
+  "url": "https://vt.tiktok.com/ZSVVGyKyG/",
+  "platform": "tiktok",
+  "creator": "쿄카",
+  "campaign": "9월 메가와리 · 올 오버 페이스 블러쉬 FW",
+  "date": "2026-08-27",
+  "source": "9월 바이럴"
+ },
+ {
+  "url": "https://www.instagram.com/reel/DcnPwo8TrQW/",
+  "platform": "instagram",
+  "creator": "renna",
+  "campaign": "9월 메가와리 · 올 오버 페이스 블러쉬 FW",
+  "date": "2026-09-02",
+  "source": "9월 바이럴"
+ },
+ {
+  "url": "https://www.instagram.com/reel/Dc3Wt4_hjNV/",
+  "platform": "instagram",
+  "creator": "sugima sakura",
+  "campaign": "9월 메가와리 · 올 오버 페이스 블러쉬 FW",
+  "date": "2026-09-04",
+  "source": "9월 바이럴"
+ },
+ {
+  "url": "https://www.instagram.com/reel/Dcs8zrwyKXb/",
+  "platform": "instagram",
+  "creator": "ᴜɪ",
+  "campaign": "9월 메가와리 · 올 오버 페이스 블러쉬 FW",
+  "date": "2026-08-31",
+  "source": "9월 바이럴"
+ },
+ {
+  "url": "https://www.instagram.com/reel/DcyBb3YTl_l/",
+  "platform": "instagram",
+  "creator": "megumi",
+  "campaign": "9월 메가와리 · 올 오버 페이스 블러쉬 FW",
+  "date": "2026-09-02",
+  "source": "9월 바이럴"
+ },
+ {
+  "url": "https://www.instagram.com/reel/DciaaypSAN8/",
+  "platform": "instagram",
+  "creator": "_ma._.96_",
+  "campaign": "9월 메가와리 · 올 오버 페이스 블러쉬 FW",
+  "date": "2026-08-27",
+  "source": "9월 바이럴"
+ },
+ {
+  "url": "https://www.instagram.com/reel/DcyDxwhOmOq/",
+  "platform": "instagram",
+  "creator": "ll09ll0_",
+  "campaign": "9월 메가와리 · 올 오버 페이스 블러쉬 FW",
+  "date": "2026-09-02",
+  "source": "9월 바이럴"
+ },
+ {
+  "url": "https://www.instagram.com/reel/Dcs1Ukezx3b/",
+  "platform": "instagram",
+  "creator": "masomasodesu",
+  "campaign": "9월 메가와리 · 올 오버 페이스 블러쉬 FW",
+  "date": "2026-08-31",
+  "source": "9월 바이럴"
+ },
+ {
+  "url": "https://www.instagram.com/reel/Dcx-VHTBurt/",
+  "platform": "instagram",
+  "creator": "yqoo._",
+  "campaign": "9월 메가와리 · 올 오버 페이스 블러쉬 FW",
+  "date": "2026-09-02",
+  "source": "9월 바이럴"
+ },
+ {
+  "url": "https://www.instagram.com/reel/DclNBkFytMO/",
+  "platform": "instagram",
+  "creator": "unn_nel",
+  "campaign": "9월 메가와리 · 올 오버 페이스 블러쉬 FW",
+  "date": "2026-08-28",
+  "source": "9월 바이럴"
+ },
+ {
+  "url": "https://www.instagram.com/reel/Dcvo8vQzJEr/",
+  "platform": "instagram",
+  "creator": "imusuka_",
+  "campaign": "9월 메가와리 · 올 오버 페이스 블러쉬 FW",
+  "date": "2026-09-01",
+  "source": "9월 바이럴"
+ },
+ {
+  "url": "https://www.instagram.com/reel/Dcx9Ctcvt4c/",
+  "platform": "instagram",
+  "creator": "mmh_0o",
+  "campaign": "9월 메가와리 · 올 오버 페이스 블러쉬 FW",
+  "date": "2026-09-02",
+  "source": "9월 바이럴"
+ },
+ {
+  "url": "https://www.instagram.com/reel/Dc0W_CZTx9D/",
+  "platform": "instagram",
+  "creator": "llty_yaya",
+  "campaign": "9월 메가와리 · 올 오버 페이스 블러쉬 FW",
+  "date": "",
+  "source": "9월 바이럴"
+ },
+ {
+  "url": "https://www.instagram.com/reel/DcqP955Sxd6/",
+  "platform": "instagram",
+  "creator": "moe.__.tun",
+  "campaign": "9월 메가와리 · 올 오버 페이스 블러쉬 FW",
+  "date": "2026-08-30",
+  "source": "9월 바이럴"
+ },
+ {
+  "url": "https://www.instagram.com/reel/Dcx44OJSgTe/",
+  "platform": "instagram",
+  "creator": "_2525_neko",
+  "campaign": "9월 메가와리 · 올 오버 페이스 블러쉬 FW",
+  "date": "2026-09-02",
+  "source": "9월 바이럴"
+ },
+ {
+  "url": "https://www.instagram.com/reel/DclJT6qI8EE/",
+  "platform": "instagram",
+  "creator": "sora_1109",
+  "campaign": "9월 메가와리 · 올 오버 페이스 블러쉬 FW",
+  "date": "2026-08-28",
+  "source": "9월 바이럴"
+ },
+ {
+  "url": "https://x.com/807B05X26/status/2104541781249638449",
+  "platform": "x",
+  "creator": "807B05X26",
+  "campaign": "10월 매가포 · 올 오버 페이스 블러쉬 FW",
+  "date": "2026-09-28",
+  "source": "4Q 바이럴"
+ },
+ {
+  "url": "https://x.com/fleurs_confite/status/2104886851882700828",
+  "platform": "x",
+  "creator": "fleurs_confite",
+  "campaign": "10월 매가포 · 올 오버 페이스 블러쉬 FW",
+  "date": "2026-09-29",
+  "source": "4Q 바이럴"
+ },
+ {
+  "url": "https://x.com/__pu__09/status/2104514785140486381",
+  "platform": "x",
+  "creator": "__pu__09",
+  "campaign": "10월 매가포 · 올 오버 페이스 블러쉬 FW",
+  "date": "2026-09-28",
+  "source": "4Q 바이럴"
+ },
+ {
+  "url": "https://x.com/148cm__biyoota/status/2104497695926919343",
+  "platform": "x",
+  "creator": "148cm__biyoota",
+  "campaign": "10월 매가포 · 올 오버 페이스 블러쉬 FW",
+  "date": "2026-09-28",
+  "source": "4Q 바이럴"
+ },
+ {
+  "url": "https://x.com/aibymakeupppp/status/2103041156485615930",
+  "platform": "x",
+  "creator": "aibymakeupppp",
+  "campaign": "10월 매가포 · 올 오버 페이스 블러쉬 FW",
+  "date": "2026-09-28",
+  "source": "4Q 바이럴"
+ },
+ {
+  "url": "https://x.com/higumanopi/status/2104543397566611935",
+  "platform": "x",
+  "creator": "higumanopi",
+  "campaign": "10월 매가포 · 올 오버 페이스 블러쉬 FW",
+  "date": "",
+  "source": "4Q 바이럴"
+ },
+ {
+  "url": "https://x.com/namo_1203/status/2103048549730849200",
+  "platform": "x",
+  "creator": "namo_1203",
+  "campaign": "10월 매가포 · 올 오버 페이스 블러쉬 FW",
+  "date": "2026-09-28",
+  "source": "4Q 바이럴"
+ },
+ {
+  "url": "https://x.com/i_1031_a/status/2104483068488860112",
+  "platform": "x",
+  "creator": "i_1031_a",
+  "campaign": "10월 매가포 · 올 오버 페이스 블러쉬 FW",
+  "date": "2026-09-28",
+  "source": "4Q 바이럴"
+ },
+ {
+  "url": "https://x.com/_hakumaichan_/status/2105624939600744809",
+  "platform": "x",
+  "creator": "_hakumaichan_",
+  "campaign": "10월 매가포 · 올 오버 페이스 블러쉬 FW",
+  "date": "2026-10-01",
+  "source": "4Q 바이럴"
+ },
+ {
+  "url": "https://x.com/fleurir_pc/status/2106318043492299144",
+  "platform": "x",
+  "creator": "fleurir_pc",
+  "campaign": "10월 매가포 · 올 오버 페이스 블러쉬 FW",
+  "date": "2026-10-03",
+  "source": "4Q 바이럴"
+ },
+ {
+  "url": "https://www.instagram.com/reels/Dd0wovYSGFA/",
+  "platform": "instagram",
+  "creator": "rioringram_",
+  "campaign": "10월 매가포 · 올 오버 페이스 블러쉬 FW",
+  "date": "2026-09-28",
+  "source": "4Q 바이럴"
+ },
+ {
+  "url": "https://www.instagram.com/reel/Dd3pLccRStu/",
+  "platform": "instagram",
+  "creator": "urara1204",
+  "campaign": "10월 매가포 · 올 오버 페이스 블러쉬 FW",
+  "date": "2026-09-30",
+  "source": "4Q 바이럴"
+ },
+ {
+  "url": "https://www.instagram.com/reel/Dd1Ha8nTSdm/",
+  "platform": "instagram",
+  "creator": "blue_moon.121",
+  "campaign": "10월 매가포 · 올 오버 페이스 블러쉬 FW",
+  "date": "2026-09-28",
+  "source": "4Q 바이럴"
+ },
+ {
+  "url": "https://www.instagram.com/reel/Dd3V_TeBsef/",
+  "platform": "instagram",
+  "creator": "mizuta_ayam",
+  "campaign": "10월 매가포 · 올 오버 페이스 블러쉬 FW",
+  "date": "2026-09-29",
+  "source": "4Q 바이럴"
+ },
+ {
+  "url": "https://www.instagram.com/reel/DeJg3o0v3NW/",
+  "platform": "instagram",
+  "creator": "aisuchan_ss",
+  "campaign": "10월 매가포 · 올 오버 페이스 블러쉬 FW",
+  "date": "2026-10-06",
+  "source": "4Q 바이럴"
+ },
+ {
+  "url": "https://www.instagram.com/reel/Dd8zCwjycfv/",
+  "platform": "instagram",
+  "creator": "mmh_0o",
+  "campaign": "10월 매가포 · 올 오버 페이스 블러쉬 FW",
+  "date": "2026-10-01",
+  "source": "4Q 바이럴"
+ },
+ {
+  "url": "https://www.instagram.com/reel/Dd07HVLorSX/",
+  "platform": "instagram",
+  "creator": "sora_1109",
+  "campaign": "10월 매가포 · 올 오버 페이스 블러쉬 FW",
+  "date": "2026-09-28",
+  "source": "4Q 바이럴"
+ },
+ {
+  "url": "https://www.instagram.com/reel/Dd1JGMDvd0q/",
+  "platform": "instagram",
+  "creator": "s_oo0gh",
+  "campaign": "10월 매가포 · 올 오버 페이스 블러쉬 FW",
+  "date": "2026-09-28",
+  "source": "4Q 바이럴"
+ },
+ {
+  "url": "https://www.instagram.com/reel/Dd3pygjI7O3/",
+  "platform": "instagram",
+  "creator": "__mint__makeup",
+  "campaign": "10월 매가포 · 올 오버 페이스 블러쉬 FW",
+  "date": "2026-09-29",
+  "source": "4Q 바이럴"
+ },
+ {
+  "url": "https://www.instagram.com/reel/Dd8q6OkBu2F/",
+  "platform": "instagram",
+  "creator": "yqoo._",
+  "campaign": "10월 매가포 · 올 오버 페이스 블러쉬 FW",
+  "date": "2026-10-01",
+  "source": "4Q 바이럴"
+ }
 ]
