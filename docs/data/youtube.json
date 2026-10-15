@@ -1,30 +1,5 @@
 {
- "keywords": {
-  "비건뷰티": {
-   "2026-10-14": {
-    "count": 1,
-    "capped": false
-   }
-  },
-  "선크림추천": {
-   "2026-10-14": {
-    "count": 26,
-    "capped": false
-   }
-  },
-  "홈카페": {
-   "2026-10-14": {
-    "count": 46,
-    "capped": false
-   }
-  },
-  "러닝크루": {
-   "2026-10-14": {
-    "count": 12,
-    "capped": false
-   }
-  }
- },
+ "keywords": {},
  "posts": {},
  "updatedAt": "2026-10-15T08:57:14.682Z"
 }

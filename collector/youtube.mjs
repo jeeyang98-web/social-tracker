@@ -38,7 +38,7 @@ async function countKeyword(q, { start, end }) {
     const r = await call('/search', {
       part: 'id', type: 'video', q, maxResults: 50, order: 'date',
       publishedAfter: start.toISOString(), publishedBefore: end.toISOString(),
-      regionCode: 'KR', relevanceLanguage: 'ko', ...(pageToken ? { pageToken } : {})
+      ...(pageToken ? { pageToken } : {})
     });
     count += r.items.length; pageToken = r.nextPageToken; pages++;
   } while (pageToken && pages < MAX_PAGES);
