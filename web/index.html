@@ -1,0 +1,512 @@
+<title>소셜 키워드 트래커</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: 상단 바 + 탭 3개(키워드 / 협업 게시물 / 수집 연동), 카드는 수집기·KPI에만 쓰고 나머지는 표와 차트 */
+:root{
+  --bg:#f5f6f9; --surface:#ffffff; --surface-2:#f0f2f7; --line:#e1e4ec;
+  --fg:#16192a; --muted:#5d6377; --faint:#8d93a6;
+  --accent:#2b50d6; --accent-soft:#e6ecff;
+  --good:#12855a; --good-soft:#e2f5ec; --bad:#c23434; --bad-soft:#fbe7e7; --warn:#a2650a; --warn-soft:#fdf1dc;
+  --ig:#d6246e; --yt:#e02a1f; --tt:#0f9fa8; --x:#3b3f4e;
+  --font:"IBM Plex Sans KR",system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#10121b; --surface:#181b27; --surface-2:#202433; --line:#2c3142;
+  --fg:#e9ebf3; --muted:#a2a8bb; --faint:#71778b;
+  --accent:#7b97ff; --accent-soft:#1f2a52;
+  --good:#4cc68f; --good-soft:#143326; --bad:#f07a7a; --bad-soft:#3a1a1c; --warn:#e7b25a; --warn-soft:#3a2c12;
+  --ig:#f0609d; --yt:#ff6b5f; --tt:#3fd0d8; --x:#b9bfd0; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#10121b; --surface:#181b27; --surface-2:#202433; --line:#2c3142;
+  --fg:#e9ebf3; --muted:#a2a8bb; --faint:#71778b;
+  --accent:#7b97ff; --accent-soft:#1f2a52;
+  --good:#4cc68f; --good-soft:#143326; --bad:#f07a7a; --bad-soft:#3a1a1c; --warn:#e7b25a; --warn-soft:#3a2c12;
+  --ig:#f0609d; --yt:#ff6b5f; --tt:#3fd0d8; --x:#b9bfd0; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--font);font-size:14px;line-height:1.55}
+.wrap{max-width:1180px;margin:0 auto;padding-block:20px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:20px}
+header.top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
+.brand{display:flex;align-items:center;gap:10px}
+.brand-mark{width:30px;height:30px;border-radius:8px;background:var(--accent);display:grid;place-items:center}
+.brand-mark svg{display:block}
+h1{font-size:18px;margin:0;font-weight:700;letter-spacing:-.01em}
+.sample-pill{font-size:12px;padding:3px 10px;border-radius:99px;background:var(--warn-soft);color:var(--warn);font-weight:600}
+nav.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);overflow-x:auto}
+nav.tabs button{appearance:none;border:0;background:none;font:inherit;color:var(--muted);padding:10px 14px;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;font-weight:600;white-space:nowrap}
+nav.tabs button[aria-selected="true"]{color:var(--fg);border-color:var(--accent)}
+nav.tabs button:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+section.panel{display:flex;flex-direction:column;gap:20px}
+h2{font-size:15px;margin:0;font-weight:700}
+.sub{color:var(--muted);font-size:13px;margin:0}
+.row-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px}
+
+/* 수집기 카드 */
+.collectors{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.ccard{background:var(--surface);border:1px solid var(--line);border-radius:12px;display:flex;flex-direction:column}
+.ccard .body{padding:16px;display:flex;gap:12px;flex:1}
+.ccard h3{font-size:14px;margin:0 0 4px}
+.ccard p{margin:0;color:var(--muted);font-size:12.5px}
+.ccard .foot{border-top:1px solid var(--line);padding:10px 16px;display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12.5px;color:var(--muted);flex-wrap:wrap}
+.ccard .foot b{color:var(--fg);font-variant-numeric:tabular-nums}
+.pf{flex:none;width:36px;height:36px;border-radius:9px;display:grid;place-items:center;color:#fff;font-weight:700;font-size:12px;font-family:var(--mono)}
+.pf.sm{width:22px;height:22px;border-radius:6px;font-size:9.5px}
+.pf.instagram{background:var(--ig)}.pf.youtube{background:var(--yt)}.pf.tiktok{background:var(--tt)}.pf.x{background:var(--x);color:var(--bg)}
+.status{display:inline-flex;align-items:center;gap:6px;padding:2px 8px;border-radius:6px;font-weight:600;font-size:12px;background:var(--accent-soft);color:var(--accent)}
+.status::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+
+/* 컨트롤 */
+.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.seg{display:inline-flex;background:var(--surface-2);border-radius:8px;padding:3px;gap:2px}
+.seg button{appearance:none;border:0;background:none;font:inherit;font-size:12.5px;padding:5px 10px;border-radius:6px;color:var(--muted);cursor:pointer;font-weight:600}
+.seg button[aria-pressed="true"]{background:var(--surface);color:var(--fg);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+input[type=text],input[type=url],input[type=date],select{font:inherit;font-size:13.5px;color:var(--fg);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-width:0}
+.btn{appearance:none;font:inherit;font-weight:600;font-size:13.5px;border:0;border-radius:8px;padding:8px 14px;background:var(--accent);color:#fff;cursor:pointer;white-space:nowrap}
+:root[data-theme="dark"] .btn{color:#0d1020}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .btn{color:#0d1020}}
+.btn.ghost{background:transparent;color:var(--muted);border:1px solid var(--line)}
+.icon-btn{appearance:none;border:0;background:none;color:var(--faint);cursor:pointer;font-size:16px;padding:2px 6px;border-radius:6px}
+.icon-btn:hover{color:var(--bad);background:var(--bad-soft)}
+form.add{display:flex;flex-wrap:wrap;gap:8px}
+form.add input{flex:1 1 180px}
+.msg{font-size:12.5px;color:var(--bad);min-height:1em;margin:0}
+
+/* 차트 영역 */
+.chart-box{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:12.5px;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:10px;height:3px;border-radius:2px;display:inline-block}
+.chart{position:relative;width:100%}
+.chart svg{display:block;width:100%;height:auto;overflow:visible}
+.chart text{fill:var(--faint);font-size:11px;font-family:var(--mono)}
+.tip{position:absolute;pointer-events:none;background:var(--fg);color:var(--bg);border-radius:8px;padding:8px 10px;font-size:12px;line-height:1.5;white-space:nowrap;transform:translate(-50%,-100%);font-variant-numeric:tabular-nums}
+.tip[hidden]{display:none}
+
+/* 표 */
+.table-wrap{background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th,td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-size:12px;color:var(--muted);font-weight:600;background:var(--surface-2)}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;font-family:var(--mono);font-size:12.5px}
+tr:last-child td{border-bottom:0}
+tbody tr.clickable{cursor:pointer}
+tbody tr.clickable:hover{background:var(--surface-2)}
+tbody tr.sel{background:var(--accent-soft)}
+.kw{font-weight:600}
+.delta{font-family:var(--mono);font-size:12px;padding:2px 6px;border-radius:5px;font-weight:600}
+.delta.up{color:var(--good);background:var(--good-soft)}.delta.down{color:var(--bad);background:var(--bad-soft)}.delta.flat{color:var(--muted);background:var(--surface-2)}
+.link{color:var(--accent);text-decoration:none;max-width:220px;overflow:hidden;text-overflow:ellipsis;display:inline-block;vertical-align:bottom}
+.ex{font-size:11px;color:var(--warn);background:var(--warn-soft);padding:1px 6px;border-radius:4px;margin-left:6px;font-weight:600}
+
+/* KPI */
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.kpi .l{font-size:12px;color:var(--muted);font-weight:600}
+.kpi .v{font-size:24px;font-weight:700;font-family:var(--mono);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.kpi .s{font-size:12px;color:var(--faint)}
+
+/* 연동 안내 */
+.api-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px}
+.api{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.api header{display:flex;align-items:center;gap:10px}
+.api h3{margin:0;font-size:15px;flex:1}
+.lvl{font-size:12px;font-weight:600;padding:2px 8px;border-radius:6px}
+.lvl.easy{background:var(--good-soft);color:var(--good)}.lvl.mid{background:var(--warn-soft);color:var(--warn)}.lvl.hard{background:var(--bad-soft);color:var(--bad)}
+.api dl{margin:0;display:grid;gap:8px}
+.api dt{font-size:12px;color:var(--muted);font-weight:600}
+.api dd{margin:0;font-size:13px}
+.note{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;font-size:13.5px;max-width:80ch}
+.note code{font-family:var(--mono);font-size:12px;background:var(--surface-2);padding:1px 5px;border-radius:4px}
+.grid-2{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+@media (prefers-reduced-motion: reduce){*{transition:none!important}}
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 18 18"><path d="M2 14 L6 8 L10 11 L16 3" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <h1>소셜 키워드 트래커</h1>
+    </div>
+    <span class="sample-pill" title="실제 수집기를 연결하기 전까지 숫자는 모두 예시입니다">샘플 데이터로 표시 중</span>
+  </header>
+
+  <nav class="tabs" role="tablist">
+    <button role="tab" id="tab-kw" aria-selected="true" data-tab="kw">키워드 트래킹</button>
+    <button role="tab" id="tab-collab" aria-selected="false" data-tab="collab">협업 게시물</button>
+    <button role="tab" id="tab-api" aria-selected="false" data-tab="api">수집 연동</button>
+  </nav>
+
+  <!-- 1. 키워드 트래킹 -->
+  <section class="panel" id="panel-kw">
+    <div class="collectors" id="collectors"></div>
+
+    <div class="row-head">
+      <div>
+        <h2>키워드별 게시물 수</h2>
+        <p class="sub">키워드가 들어간 게시물이 하루에 몇 개 올라왔는지 플랫폼별로 셉니다. 행을 누르면 아래 차트가 바뀝니다.</p>
+      </div>
+      <div class="controls">
+        <div class="seg" id="range" role="group" aria-label="기간">
+          <button data-d="7" aria-pressed="false">7일</button>
+          <button data-d="30" aria-pressed="true">30일</button>
+          <button data-d="90" aria-pressed="false">90일</button>
+        </div>
+      </div>
+    </div>
+
+    <form class="add" id="kw-form">
+      <input type="text" id="kw-input" placeholder="추적할 키워드 또는 해시태그 (예: 비건뷰티)" maxlength="40" aria-label="키워드">
+      <button class="btn" type="submit">키워드 추가</button>
+    </form>
+    <p class="msg" id="kw-msg"></p>
+
+    <div class="table-wrap"><table id="kw-table"></table></div>
+
+    <div class="chart-box">
+      <div class="row-head">
+        <div><h2 id="chart-title">일별 게시물 수</h2><p class="sub" id="chart-sub"></p></div>
+        <div class="seg" id="pf-filter" role="group" aria-label="플랫폼"></div>
+      </div>
+      <div class="legend" id="legend"></div>
+      <div class="chart" id="kw-chart"></div>
+    </div>
+  </section>
+
+  <!-- 2. 협업 게시물 -->
+  <section class="panel" id="panel-collab" hidden>
+    <div class="row-head">
+      <div>
+        <h2>협업 게시물 성과</h2>
+        <p class="sub">우리와 협업한 게시물 링크를 등록하면 조회수, 좋아요, 댓글, 공유와 인게이지먼트율을 추적합니다.</p>
+      </div>
+      <div class="controls">
+        <select id="campaign-filter" aria-label="캠페인"></select>
+      </div>
+    </div>
+
+    <div class="kpis" id="kpis"></div>
+
+    <form class="add" id="collab-form">
+      <input type="url" id="c-url" placeholder="게시물 링크 (instagram.com/p/…, youtube.com/watch?v=…, tiktok.com/@…/video/…, x.com/…/status/…)" aria-label="게시물 링크" style="flex:3 1 280px">
+      <input type="text" id="c-creator" placeholder="크리에이터 (@계정)" maxlength="40" aria-label="크리에이터">
+      <input type="text" id="c-campaign" placeholder="캠페인 이름" maxlength="40" aria-label="캠페인">
+      <input type="date" id="c-date" aria-label="게시일" style="flex:0 1 150px">
+      <button class="btn" type="submit">게시물 등록</button>
+    </form>
+    <p class="msg" id="c-msg"></p>
+
+    <div class="table-wrap"><table id="collab-table"></table></div>
+
+    <div class="chart-box">
+      <div><h2 id="cchart-title">게시 후 조회수 추이</h2><p class="sub" id="cchart-sub">표에서 게시물을 누르면 해당 게시물의 일별 누적 조회수를 보여줍니다.</p></div>
+      <div class="chart" id="c-chart"></div>
+    </div>
+  </section>
+
+  <!-- 3. 수집 연동 -->
+  <section class="panel" id="panel-api" hidden>
+    <div>
+      <h2>플랫폼별 실제 수집 방법</h2>
+      <p class="sub">지금 화면의 숫자는 예시입니다. 실제 숫자로 바꾸려면 플랫폼마다 아래 연동이 필요합니다.</p>
+    </div>
+    <div class="api-grid" id="api-grid"></div>
+    <div class="note">
+      <h2 style="margin-bottom:6px">수집기를 붙이는 자리</h2>
+      <p style="margin:0">페이지 코드의 <code>DataSource</code> 객체 하나만 실제 서버 호출로 바꾸면 화면은 그대로 동작합니다. 필요한 함수는 두 개입니다. <code>keywordDaily(키워드, 플랫폼, 일수)</code>는 날짜별 게시물 수를, <code>postMetrics(게시물)</code>은 조회수·좋아요·댓글·공유와 일별 조회수 기록을 돌려주면 됩니다. 실제 수집은 하루 1~4회 도는 서버 작업(크론)이 각 API를 호출해 DB에 쌓고, 이 페이지는 그 DB를 읽는 구조를 권장합니다.</p>
+    </div>
+  </section>
+</div>
+
+<script>
+// ---------- 플랫폼 정의 ----------
+const PLATFORMS = {
+  instagram:{name:'Instagram', ko:'인스타그램', short:'IG', cssVar:'--ig'},
+  youtube:{name:'YouTube', ko:'유튜브', short:'YT', cssVar:'--yt'},
+  tiktok:{name:'TikTok', ko:'틱톡', short:'TT', cssVar:'--tt'},
+  x:{name:'X', ko:'X', short:'X', cssVar:'--x'}
+};
+const PF_KEYS = Object.keys(PLATFORMS);
+const color = k => getComputedStyle(document.documentElement).getPropertyValue(PLATFORMS[k].cssVar).trim();
+
+// ---------- 유틸 ----------
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = n => n.toLocaleString('ko-KR');
+const compact = n => n >= 1e8 ? (n/1e8).toFixed(1)+'억' : n >= 1e4 ? (n/1e4).toFixed(n>=1e5?0:1)+'만' : fmt(n);
+function hash(str){let h=2166136261;for(let i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
+function rng(seed){let a=seed;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const DAY = 864e5;
+const today = new Date(); today.setHours(0,0,0,0);
+const dstr = d => `${d.getMonth()+1}/${d.getDate()}`;
+const iso = d => new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
+const store = {
+  get(k, fb){try{const v=localStorage.getItem(k);return v?JSON.parse(v):fb}catch(e){return fb}},
+  set(k, v){try{localStorage.setItem(k, JSON.stringify(v))}catch(e){}}
+};
+
+// ---------- 데이터 레이어 ----------
+// 실제 수집기를 연결할 때는 이 객체의 두 함수만 서버 API 호출로 바꾸면 됩니다.
+// 지금은 키워드/링크 문자열을 시드로 쓰는 결정적 샘플 데이터를 돌려줍니다.
+const DataSource = {
+  mode: 'sample',
+  _cache: {},
+  // 반환: [{date: Date, count: number}] (오래된 날짜 → 오늘)
+  async keywordDaily(keyword, platform, days){
+    const key = keyword+'|'+platform;
+    if(!this._cache[key]){
+      const r = rng(hash(key));
+      const base = {instagram:42, youtube:7, tiktok:28, x:55}[platform] * (0.35 + rng(hash(keyword))()*1.8);
+      const slope = (r()-0.4)*0.9;
+      const out = [];
+      for(let i=0;i<180;i++){
+        const t=i/179, dt=new Date(today.getTime()-(179-i)*DAY);
+        const weekly = 1 + 0.18*Math.sin((dt.getDay()+1)/7*2*Math.PI);
+        const spike = r()<0.025 ? 2+r()*3 : 1;
+        const v = base*(1+slope*t)*weekly*spike*(0.75+r()*0.5);
+        out.push({date:dt, count:Math.max(0,Math.round(v))});
+      }
+      this._cache[key]=out;
+    }
+    return this._cache[key].slice(-days);
+  },
+  // 반환: {views, likes, comments, shares, history:[{date, views}]}
+  async postMetrics(post){
+    const r = rng(hash(post.url));
+    const age = Math.max(1, Math.round((today - new Date(post.date))/DAY)+1);
+    const scale = {instagram:60000, youtube:120000, tiktok:220000, x:40000}[post.platform] * (0.2+r()*2.2);
+    const rate = {instagram:0.06, youtube:0.04, tiktok:0.07, x:0.025}[post.platform] * (0.6+r()*0.9);
+    const history = [];
+    for(let i=0;i<Math.min(age,60);i++){
+      const t = age - Math.min(age,60) + i + 1;
+      history.push({date:new Date(new Date(post.date).getTime()+(t-1)*DAY), views:Math.round(scale*(1-Math.exp(-t/2.6)))});
+    }
+    const views = history.length ? history[history.length-1].views : 0;
+    const likes = Math.round(views*rate*0.82);
+    const comments = Math.round(views*rate*0.06*(0.5+r()));
+    const shares = Math.round(views*rate*0.12*(0.4+r()));
+    return {views, likes, comments, shares, history};
+  }
+};
+
+// ---------- 상태 ----------
+const DEFAULT_KW = ['비건뷰티','선크림추천','홈카페','러닝크루'];
+const DEFAULT_POSTS = [
+  {url:'https://www.instagram.com/p/EXAMPLE01/', platform:'instagram', creator:'@daily.glow (예시)', campaign:'가을 신제품', date:iso(new Date(today-12*DAY)), example:true},
+  {url:'https://www.youtube.com/watch?v=EXAMPLE02', platform:'youtube', creator:'@beautylab (예시)', campaign:'가을 신제품', date:iso(new Date(today-20*DAY)), example:true},
+  {url:'https://www.tiktok.com/@minji.vlog/video/EXAMPLE03', platform:'tiktok', creator:'@minji.vlog (예시)', campaign:'가을 신제품', date:iso(new Date(today-6*DAY)), example:true},
+  {url:'https://x.com/trend_kr/status/EXAMPLE04', platform:'x', creator:'@trend_kr (예시)', campaign:'브랜드 인지도', date:iso(new Date(today-9*DAY)), example:true},
+  {url:'https://www.instagram.com/reel/EXAMPLE05/', platform:'instagram', creator:'@runwithme (예시)', campaign:'브랜드 인지도', date:iso(new Date(today-3*DAY)), example:true}
+];
+const state = {
+  tab: store.get('tab','kw'),
+  range: 30,
+  keywords: store.get('keywords', DEFAULT_KW),
+  selKw: null,
+  pfFilter: 'all',
+  posts: store.get('posts', DEFAULT_POSTS),
+  selPost: 0,
+  campaign: 'all'
+};
+state.selKw = state.keywords[0] || null;
+
+// ---------- 탭 ----------
+function setTab(t){
+  state.tab = t; store.set('tab', t);
+  document.querySelectorAll('nav.tabs button').forEach(b=>b.setAttribute('aria-selected', b.dataset.tab===t));
+  $('#panel-kw').hidden = t!=='kw'; $('#panel-collab').hidden = t!=='collab'; $('#panel-api').hidden = t!=='api';
+  if(t==='kw') renderKeywords(); if(t==='collab') renderCollab();
+}
+document.querySelectorAll('nav.tabs button').forEach(b=>b.onclick=()=>setTab(b.dataset.tab));
+
+// ---------- 차트 (SVG 직접 그림) ----------
+function niceMax(v){if(v<=0)return 10;const p=Math.pow(10,Math.floor(Math.log10(v)));const n=v/p;return (n<=1?1:n<=2?2:n<=2.5?2.5:n<=5?5:10)*p}
+function lineChart(el, series, {height=260, yFmt=compact}={}){
+  // series: [{key, color, points:[{date, v}]}]
+  const W=900, H=height, L=52, R=14, T=12, B=28;
+  const n = series[0]?.points.length || 0;
+  if(!n){el.innerHTML='<p class="sub">표시할 데이터가 없습니다.</p>';return}
+  const max = niceMax(Math.max(1,...series.flatMap(s=>s.points.map(p=>p.v))));
+  const x = i => L + (n===1?0.5:i/(n-1))*(W-L-R);
+  const y = v => T + (1-v/max)*(H-T-B);
+  let g='';
+  for(let k=0;k<=4;k++){const v=max*k/4;g+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)" stroke-width="1"/><text x="${L-8}" y="${y(v)+4}" text-anchor="end">${yFmt(Math.round(v))}</text>`}
+  const step = Math.max(1, Math.ceil(n/7));
+  for(let i=0;i<n;i+=step){g+=`<text x="${x(i)}" y="${H-8}" text-anchor="middle">${dstr(series[0].points[i].date)}</text>`}
+  let lines='';
+  series.forEach(s=>{
+    const d = s.points.map((p,i)=>`${i?'L':'M'}${x(i).toFixed(1)},${y(p.v).toFixed(1)}`).join('');
+    if(series.length===1) lines+=`<path d="${d}L${x(n-1)},${y(0)}L${x(0)},${y(0)}Z" fill="${s.color}" opacity=".1"/>`;
+    lines+=`<path d="${d}" fill="none" stroke="${s.color}" stroke-width="2" stroke-linejoin="round"/>`;
+    const lp=s.points[n-1]; lines+=`<circle cx="${x(n-1)}" cy="${y(lp.v)}" r="3.5" fill="${s.color}"/>`;
+  });
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img">${g}${lines}<line class="hover-line" x1="0" x2="0" y1="${T}" y2="${H-B}" stroke="var(--faint)" stroke-dasharray="3 3" visibility="hidden"/><rect x="${L}" y="${T}" width="${W-L-R}" height="${H-T-B}" fill="transparent"/></svg><div class="tip" hidden></div>`;
+  const svg=el.querySelector('svg'), tip=el.querySelector('.tip'), hl=el.querySelector('.hover-line');
+  svg.addEventListener('mousemove', e=>{
+    const rc=svg.getBoundingClientRect(); const px=(e.clientX-rc.left)/rc.width*W;
+    const i=Math.max(0,Math.min(n-1,Math.round((px-L)/(W-L-R)*(n-1))));
+    hl.setAttribute('x1',x(i));hl.setAttribute('x2',x(i));hl.setAttribute('visibility','visible');
+    tip.innerHTML=`<b>${dstr(series[0].points[i].date)}</b><br>`+series.map(s=>`<span style="color:${s.color}">●</span> ${esc(s.label||s.key)} ${fmt(s.points[i].v)}`).join('<br>');
+    tip.hidden=false; tip.style.left=(x(i)/W*rc.width)+'px'; tip.style.top=(Math.min(...series.map(s=>y(s.points[i].v)))/H*rc.height-8)+'px';
+  });
+  svg.addEventListener('mouseleave',()=>{tip.hidden=true;hl.setAttribute('visibility','hidden')});
+}
+function sparkline(vals, c){
+  const W=90,H=24,max=Math.max(1,...vals),min=Math.min(...vals);
+  const d=vals.map((v,i)=>`${i?'L':'M'}${(i/(vals.length-1||1)*W).toFixed(1)},${(H-2-(v-min)/(max-min||1)*(H-4)).toFixed(1)}`).join('');
+  return `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-hidden="true"><path d="${d}" fill="none" stroke="${c}" stroke-width="1.6"/></svg>`;
+}
+const pfBadge = (k, sm) => `<span class="pf ${k}${sm?' sm':''}" title="${PLATFORMS[k].name}">${PLATFORMS[k].short}</span>`;
+
+// ---------- 1. 키워드 트래킹 ----------
+async function renderCollectors(){
+  const desc = {
+    instagram:'인스타그램 해시태그 검색 결과에 노출된 게시물·릴스 수를 셉니다.',
+    youtube:'유튜브 검색 결과에서 키워드가 들어간 영상 수를 셉니다.',
+    tiktok:'틱톡 검색 결과에 노출된 영상 수를 셉니다.',
+    x:'X에서 키워드가 들어간 게시물 수를 셉니다.'
+  };
+  const title = {instagram:'인스타그램 해시태그 수집', youtube:'유튜브 키워드 영상 수집', tiktok:'틱톡 검색어 영상 수집', x:'X 키워드 게시물 수집'};
+  const html = await Promise.all(PF_KEYS.map(async k=>{
+    let todayN=0, total=0;
+    for(const kw of state.keywords){const d=await DataSource.keywordDaily(kw,k,90); todayN+=d[d.length-1].count; total+=d.reduce((a,b)=>a+b.count,0)}
+    return `<div class="ccard"><div class="body">${pfBadge(k)}<div><h3>${title[k]}</h3><p>${desc[k]}</p></div></div>
+      <div class="foot"><span><span class="status">샘플</span> 최근 <b>오늘 09:00</b> · ${fmt(todayN)}건</span><span>90일 <b>${fmt(total)}</b>건</span></div></div>`;
+  }));
+  $('#collectors').innerHTML = html.join('');
+}
+async function renderKwTable(){
+  const D = state.range;
+  const rows = await Promise.all(state.keywords.map(async kw=>{
+    const per = {}; let sum=0, last7=0, prev7=0; const daily=new Array(D).fill(0);
+    for(const k of PF_KEYS){
+      const d = await DataSource.keywordDaily(kw,k,Math.max(D,14));
+      const inRange=d.slice(-D); per[k]=inRange.reduce((a,b)=>a+b.count,0); sum+=per[k];
+      inRange.forEach((p,i)=>daily[i]+=p.count);
+      last7+=d.slice(-7).reduce((a,b)=>a+b.count,0); prev7+=d.slice(-14,-7).reduce((a,b)=>a+b.count,0);
+    }
+    const ch = prev7 ? (last7-prev7)/prev7*100 : 0;
+    const cls = ch>3?'up':ch<-3?'down':'flat';
+    return `<tr class="clickable${kw===state.selKw?' sel':''}" data-kw="${esc(kw)}">
+      <td class="kw">${esc(kw)}</td>
+      ${PF_KEYS.map(k=>`<td class="num">${fmt(per[k])}</td>`).join('')}
+      <td class="num"><b>${fmt(sum)}</b></td>
+      <td class="num"><span class="delta ${cls}">${ch>0?'+':''}${ch.toFixed(1)}%</span></td>
+      <td>${sparkline(daily, 'var(--accent)')}</td>
+      <td><button class="icon-btn" data-del="${esc(kw)}" aria-label="${esc(kw)} 삭제" title="삭제">×</button></td></tr>`;
+  }));
+  $('#kw-table').innerHTML = `<thead><tr><th>키워드</th>${PF_KEYS.map(k=>`<th class="num">${PLATFORMS[k].name}</th>`).join('')}<th class="num">합계 (${D}일)</th><th class="num">최근 7일 변화</th><th>추이</th><th></th></tr></thead>
+    <tbody>${rows.join('') || '<tr><td colspan="9" class="sub">키워드를 추가하면 여기에 표시됩니다.</td></tr>'}</tbody>`;
+  $('#kw-table').querySelectorAll('tr[data-kw]').forEach(tr=>tr.onclick=e=>{
+    if(e.target.closest('[data-del]'))return; state.selKw=tr.dataset.kw; renderKeywords();
+  });
+  $('#kw-table').querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{
+    state.keywords=state.keywords.filter(k=>k!==b.dataset.del); store.set('keywords',state.keywords);
+    if(state.selKw===b.dataset.del) state.selKw=state.keywords[0]||null; renderKeywords();
+  });
+}
+async function renderKwChart(){
+  const pfs = state.pfFilter==='all' ? PF_KEYS : [state.pfFilter];
+  $('#pf-filter').innerHTML = ['all',...PF_KEYS].map(k=>`<button data-pf="${k}" aria-pressed="${state.pfFilter===k}">${k==='all'?'전체':PLATFORMS[k].name}</button>`).join('');
+  $('#pf-filter').querySelectorAll('button').forEach(b=>b.onclick=()=>{state.pfFilter=b.dataset.pf; renderKwChart()});
+  if(!state.selKw){$('#kw-chart').innerHTML='<p class="sub">키워드를 추가하세요.</p>';$('#legend').innerHTML='';$('#chart-title').textContent='일별 게시물 수';$('#chart-sub').textContent='';return}
+  $('#chart-title').textContent = `"${state.selKw}" 일별 게시물 수`;
+  const series = await Promise.all(pfs.map(async k=>({key:k,label:PLATFORMS[k].name,color:color(k),points:(await DataSource.keywordDaily(state.selKw,k,state.range)).map(p=>({date:p.date,v:p.count}))})));
+  const tot = series.reduce((a,s)=>a+s.points.reduce((x,p)=>x+p.v,0),0);
+  $('#chart-sub').textContent = `최근 ${state.range}일 · 총 ${fmt(tot)}건`;
+  $('#legend').innerHTML = series.map(s=>`<span><i style="background:${s.color}"></i>${s.label}</span>`).join('');
+  lineChart($('#kw-chart'), series);
+}
+function renderKeywords(){renderCollectors();renderKwTable();renderKwChart()}
+$('#range').querySelectorAll('button').forEach(b=>b.onclick=()=>{
+  state.range=+b.dataset.d; $('#range').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b)); renderKeywords();
+});
+$('#kw-form').onsubmit=e=>{
+  e.preventDefault(); const v=$('#kw-input').value.trim().replace(/^#/,'');
+  if(!v){$('#kw-msg').textContent='키워드를 입력하세요.';return}
+  if(state.keywords.includes(v)){$('#kw-msg').textContent=`"${v}"는 이미 추적 중입니다.`;return}
+  state.keywords.push(v); state.selKw=v; store.set('keywords',state.keywords);
+  $('#kw-input').value=''; $('#kw-msg').textContent=''; renderKeywords();
+};
+
+// ---------- 2. 협업 게시물 ----------
+function detectPlatform(url){
+  try{const h=new URL(url).hostname.replace(/^www\.|^m\./,'');
+    if(h.endsWith('instagram.com'))return 'instagram';
+    if(h.endsWith('youtube.com')||h==='youtu.be')return 'youtube';
+    if(h.endsWith('tiktok.com'))return 'tiktok';
+    if(h==='x.com'||h.endsWith('twitter.com'))return 'x';
+  }catch(e){}
+  return null;
+}
+async function renderCollab(){
+  const camps=[...new Set(state.posts.map(p=>p.campaign).filter(Boolean))];
+  if(state.campaign!=='all' && !camps.includes(state.campaign)) state.campaign='all';
+  $('#campaign-filter').innerHTML=`<option value="all">모든 캠페인</option>`+camps.map(c=>`<option value="${esc(c)}"${c===state.campaign?' selected':''}>${esc(c)}</option>`).join('');
+  const list = state.posts.map((p,i)=>({...p,i})).filter(p=>state.campaign==='all'||p.campaign===state.campaign);
+  const ms = await Promise.all(list.map(p=>DataSource.postMetrics(p)));
+  let V=0,E=0; ms.forEach(m=>{V+=m.views;E+=m.likes+m.comments+m.shares});
+  const byPf={}; list.forEach((p,j)=>{byPf[p.platform]=(byPf[p.platform]||0)+ms[j].views});
+  const topPf=Object.entries(byPf).sort((a,b)=>b[1]-a[1])[0];
+  $('#kpis').innerHTML=`
+    <div class="kpi"><div class="l">협업 게시물</div><div class="v">${list.length}</div><div class="s">${[...new Set(list.map(p=>p.platform))].map(k=>PLATFORMS[k].name).join(' · ')||'없음'}</div></div>
+    <div class="kpi"><div class="l">총 조회수</div><div class="v">${compact(V)}</div><div class="s">${topPf?PLATFORMS[topPf[0]].name+'에서 가장 많음':''}</div></div>
+    <div class="kpi"><div class="l">총 인게이지먼트</div><div class="v">${compact(E)}</div><div class="s">좋아요 + 댓글 + 공유</div></div>
+    <div class="kpi"><div class="l">평균 인게이지먼트율</div><div class="v">${V?(E/V*100).toFixed(2):'0.00'}%</div><div class="s">인게이지먼트 ÷ 조회수</div></div>`;
+  if(!list.some(p=>p.i===state.selPost)) state.selPost=list[0]?.i ?? -1;
+  $('#collab-table').innerHTML=`<thead><tr><th>플랫폼</th><th>크리에이터</th><th>캠페인</th><th>게시일</th><th class="num">조회수</th><th class="num">좋아요</th><th class="num">댓글</th><th class="num">공유</th><th class="num">ER</th><th>조회수 추이</th><th>링크</th><th></th></tr></thead><tbody>`+
+    (list.map((p,j)=>{const m=ms[j], er=m.views?(m.likes+m.comments+m.shares)/m.views*100:0;
+      return `<tr class="clickable${p.i===state.selPost?' sel':''}" data-i="${p.i}">
+        <td>${pfBadge(p.platform,true)}</td><td class="kw">${esc(p.creator||'-')}${p.example?'<span class="ex">예시</span>':''}</td><td>${esc(p.campaign||'-')}</td><td class="num">${esc(p.date)}</td>
+        <td class="num">${fmt(m.views)}</td><td class="num">${fmt(m.likes)}</td><td class="num">${fmt(m.comments)}</td><td class="num">${fmt(m.shares)}</td>
+        <td class="num"><b>${er.toFixed(2)}%</b></td><td>${sparkline(m.history.map(h=>h.views),color(p.platform))}</td>
+        <td><a class="link" href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.url.replace(/^https?:\/\/(www\.)?/,''))}</a></td>
+        <td><button class="icon-btn" data-cdel="${p.i}" aria-label="삭제" title="삭제">×</button></td></tr>`}).join('') || '<tr><td colspan="12" class="sub">협업 게시물 링크를 등록하면 여기에 표시됩니다.</td></tr>')+'</tbody>';
+  $('#collab-table').querySelectorAll('tr[data-i]').forEach(tr=>tr.onclick=e=>{if(e.target.closest('[data-cdel],a'))return;state.selPost=+tr.dataset.i;renderCollab()});
+  $('#collab-table').querySelectorAll('[data-cdel]').forEach(b=>b.onclick=()=>{state.posts.splice(+b.dataset.cdel,1);store.set('posts',state.posts);renderCollab()});
+  const sp=state.posts[state.selPost];
+  if(sp){
+    const m=await DataSource.postMetrics(sp);
+    $('#cchart-title').textContent=`${sp.creator||PLATFORMS[sp.platform].name} 게시 후 누적 조회수`;
+    $('#cchart-sub').textContent=`${PLATFORMS[sp.platform].name} · ${sp.date} 게시 · 현재 ${fmt(m.views)}회`;
+    lineChart($('#c-chart'),[{key:sp.platform,label:'누적 조회수',color:color(sp.platform),points:m.history.map(h=>({date:h.date,v:h.views}))}],{height:220});
+  } else {$('#c-chart').innerHTML='';$('#cchart-title').textContent='게시 후 조회수 추이'}
+}
+$('#campaign-filter').onchange=e=>{state.campaign=e.target.value;renderCollab()};
+$('#c-date').value=iso(today);
+$('#collab-form').onsubmit=e=>{
+  e.preventDefault(); const url=$('#c-url').value.trim(); const pf=detectPlatform(url);
+  if(!pf){$('#c-msg').textContent='인스타그램, 유튜브, 틱톡, X 게시물 링크만 등록할 수 있습니다.';return}
+  if(state.posts.some(p=>p.url===url)){$('#c-msg').textContent='이미 등록된 게시물입니다.';return}
+  const date=$('#c-date').value||iso(today);
+  if(new Date(date)>today){$('#c-msg').textContent='게시일은 오늘 이전이어야 합니다.';return}
+  state.posts.unshift({url,platform:pf,creator:$('#c-creator').value.trim(),campaign:$('#c-campaign').value.trim(),date});
+  state.selPost=0; store.set('posts',state.posts);
+  ['#c-url','#c-creator'].forEach(s=>$(s).value=''); $('#c-msg').textContent=''; renderCollab();
+};
+
+// ---------- 3. 수집 연동 안내 ----------
+const API_INFO = [
+  {k:'youtube', lvl:'easy', lvlT:'쉬움 · 무료',
+   kw:'YouTube Data API v3의 검색(search.list)으로 키워드·기간별 영상 수를 셉니다. 검색 1회에 할당량 100이 들고 하루 기본 할당량은 10,000입니다.',
+   co:'영상 ID로 videos.list를 호출하면 조회수·좋아요·댓글 수를 바로 받습니다. 남의 영상도 됩니다.',
+   need:'Google Cloud 프로젝트와 API 키 1개'},
+  {k:'instagram', lvl:'mid', lvlT:'보통 · 무료',
+   kw:'Instagram Graph API의 해시태그 검색으로 인기·최근 게시물을 가져옵니다. 7일 동안 해시태그 30개까지만 조회할 수 있고, 일반 키워드(본문 검색)는 지원하지 않습니다. 정확한 전체 게시물 수가 아니라 노출된 게시물 기준입니다.',
+   co:'크리에이터 계정이 비즈니스/크리에이터 계정이면 Business Discovery로 좋아요·댓글 수를 볼 수 있습니다. 조회수·도달은 크리에이터가 권한을 주거나 브랜디드 콘텐츠 협업 승인이 있어야 합니다.',
+   need:'페이스북 페이지와 연결된 인스타그램 비즈니스 계정, Meta 앱 등록·심사'},
+  {k:'x', lvl:'mid', lvlT:'보통 · 유료',
+   kw:'X API v2에 키워드별 게시물 수를 날짜별로 돌려주는 집계(counts) 기능이 있어 이 화면에 가장 잘 맞습니다. 다만 유료 플랜이 필요하고 플랜마다 사용 가능 범위와 한도가 다르니 가입 전에 확인해야 합니다.',
+   co:'게시물 ID로 조회하면 노출수·좋아요·리포스트·답글 수(public_metrics)를 받습니다.',
+   need:'X 개발자 계정과 유료 API 플랜'},
+  {k:'tiktok', lvl:'hard', lvlT:'어려움',
+   kw:'틱톡의 공식 Research API는 학술 연구용이라 기업은 쓰기 어렵습니다. 키워드 검색 집계는 사실상 웹 수집(스크래핑)이나 외부 수집 서비스를 써야 하고, 이는 틱톡 이용약관 위반 소지가 있습니다.',
+   co:'협업 크리에이터가 우리 앱에 로그인해 권한을 주면 Display API로 그 크리에이터 영상의 조회수·좋아요·댓글·공유 수를 받을 수 있습니다. 가장 깔끔한 공식 방법입니다.',
+   need:'TikTok for Developers 앱 등록, 협업 크리에이터의 로그인 동의'}
+];
+$('#api-grid').innerHTML = API_INFO.map(a=>`<article class="api"><header>${pfBadge(a.k)}<h3>${PLATFORMS[a.k].name}</h3><span class="lvl ${a.lvl}">${a.lvlT}</span></header>
+  <dl><div><dt>키워드 게시물 수</dt><dd>${a.kw}</dd></div><div><dt>협업 게시물 인게이지먼트</dt><dd>${a.co}</dd></div><div><dt>준비할 것</dt><dd>${a.need}</dd></div></dl></article>`).join('');
+
+setTab(state.tab);
+</script>
