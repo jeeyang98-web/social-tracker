@@ -57,6 +57,7 @@ h2{font-size:15px;margin:0;font-weight:700}
 .pf.instagram{background:var(--ig)}.pf.youtube{background:var(--yt)}.pf.tiktok{background:var(--tt)}.pf.x{background:var(--x);color:var(--bg)}
 .status{display:inline-flex;align-items:center;gap:6px;padding:2px 8px;border-radius:6px;font-weight:600;font-size:12px;background:var(--accent-soft);color:var(--accent)}
 .status.real{background:var(--good-soft);color:var(--good)}
+.status.off{background:var(--surface-2);color:var(--muted)}
 .status::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
 
 /* 컨트롤 */
@@ -252,12 +253,15 @@ const store = {
 // ---------- 데이터 레이어 ----------
 // 수집기가 만든 data/<플랫폼>.json 이 있으면 그 플랫폼은 실제 숫자를, 없으면 샘플 숫자를 돌려줍니다.
 // 수집은 하루 단위라 모든 차트는 어제까지 보여줍니다.
+const igShortcode = url => (String(url).match(/instagram\.com\/(?:[\w.]+\/)?(?:p|reels?|tv)\/([\w-]+)/)||[])[1]||null;
+// 인게이지먼트율(%): 조회수가 있으면 (좋아요+댓글+공유)÷조회수, 없으면 (좋아요+댓글)÷팔로워
+const erOf = m => m.views ? (m.likes+m.comments+m.shares)/m.views*100 : m.followers ? (m.likes+m.comments)/m.followers*100 : 0;
 const youtubeId = url => {try{const u=new URL(url);if(u.hostname==='youtu.be')return u.pathname.slice(1);if(u.searchParams.get('v'))return u.searchParams.get('v');const m=u.pathname.match(/^\/(shorts|live|embed)\/([\w-]{6,})/);return m?m[2]:null}catch(e){return null}};
 const DataSource = {
   real: {},
   _cache: {},
   async load(){
-    for(const k of ['youtube']){
+    for(const k of ['youtube','instagram']){
       const emb=document.getElementById(`data-${k}`);
       if(emb){try{this.real[k]=JSON.parse(emb.textContent);continue}catch(e){}}
       try{const r=await fetch(`data/${k}.json`,{cache:'no-store'}); if(r.ok) this.real[k]=await r.json()}catch(e){}
@@ -268,10 +272,13 @@ const DataSource = {
     else{try{const r=await fetch('data/collab_posts.json',{cache:'no-store'}); if(r.ok) this.collabList=await r.json()}catch(e){}}
   },
   isReal(platform){return Boolean(this.real[platform])},
+  // 실데이터가 하나라도 있으면, 연동 안 된 플랫폼은 샘플 숫자 대신 '연동 전'으로 둔다 (실제와 예시가 섞이지 않도록)
+  isOff(platform){return Object.keys(this.real).length>0 && !this.isReal(platform)},
   // 실제 데이터에 이 키워드가 있는지 (수집 설정에 없는 키워드는 false)
   hasKeyword(keyword, platform){return Boolean(this.real[platform]?.keywords?.[keyword])},
   // 반환: [{date: Date, count: number}] (오래된 날짜 → 어제)
   async keywordDaily(keyword, platform, days){
+    if(this.isOff(platform)) return Array.from({length:days},(_,i)=>({date:new Date(END.getTime()-(days-1-i)*DAY),count:0}));
     if(this.isReal(platform)){
       const rec = this.real[platform].keywords?.[keyword] || {};
       return Array.from({length:days},(_,i)=>{const d=new Date(END.getTime()-(days-1-i)*DAY);return {date:d,count:rec[iso(d)]?.count||0}});
@@ -301,6 +308,14 @@ const DataSource = {
       if(!rec) return {views:0,likes:0,comments:0,shares:0,history:[],pending:true};
       const h=rec.history, last=h[h.length-1];
       return {views:last.views,likes:last.likes,comments:last.comments,shares:0,history:h.map(x=>({date:new Date(x.date),views:x.views}))};
+    }
+    // 인스타 API는 남의 게시물 조회수를 주지 않아 팔로워 수 기준으로 인게이지먼트율을 계산한다
+    if(post.platform==='instagram' && this.isReal('instagram')){
+      const rec=this.real.instagram.posts?.[igShortcode(post.url)];
+      if(!rec) return {views:0,likes:0,comments:0,shares:0,history:[],pending:true};
+      const h=rec.history, last=h[h.length-1];
+      return {views:null,likes:last.likes??0,comments:last.comments,shares:0,followers:last.followers,metric:'좋아요+댓글',
+        history:h.map(x=>({date:new Date(x.date),views:(x.likes??0)+x.comments}))};
     }
     const r = rng(hash(post.url));
     const age = Math.max(1, Math.round((today - new Date(post.date))/DAY)+1);
@@ -401,7 +416,7 @@ async function renderCollectors(){
     let todayN=0, total=0;
     for(const kw of state.keywords){const d=await DataSource.keywordDaily(kw,k,90); todayN+=d[d.length-1].count; total+=d.reduce((a,b)=>a+b.count,0)}
     return `<div class="ccard"><div class="body">${pfBadge(k)}<div><h3>${title[k]}</h3><p>${desc[k]}</p></div></div>
-      <div class="foot"><span>${DataSource.isReal(k)?`<span class="status real">실데이터</span> 최근 <b>${esc(new Date(DataSource.real[k].updatedAt).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}))}</b>`:'<span class="status">샘플</span> 어제'} · ${fmt(todayN)}건</span><span>90일 <b>${fmt(total)}</b>건</span></div></div>`;
+      <div class="foot"><span>${DataSource.isReal(k)?`<span class="status real">실데이터</span> 최근 <b>${esc(new Date(DataSource.real[k].updatedAt).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}))}</b>`:DataSource.isOff(k)?'<span class="status off">연동 전</span>':'<span class="status">샘플</span> 어제'}${DataSource.isOff(k)?'':` · ${fmt(todayN)}건`}</span>${DataSource.isOff(k)?'':`<span>90일 <b>${fmt(total)}</b>건</span>`}</div></div>`;
   }));
   $('#collectors').innerHTML = html.join('');
 }
@@ -419,7 +434,7 @@ async function renderKwTable(){
     const cls = ch>3?'up':ch<-3?'down':'flat';
     return `<tr class="clickable${kw===state.selKw?' sel':''}" data-kw="${esc(kw)}">
       <td class="kw">${esc(kw)}</td>
-      ${PF_KEYS.map(k=>`<td class="num">${DataSource.isReal(k)&&!DataSource.hasKeyword(kw,k)?'<span class="sub" title="config/keywords.json 에 추가하면 다음 수집부터 셉니다">수집 전</span>':fmt(per[k])}</td>`).join('')}
+      ${PF_KEYS.map(k=>`<td class="num">${DataSource.isOff(k)?'<span class="sub" title="수집 연동 탭을 참고하세요">연동 전</span>':DataSource.isReal(k)&&!DataSource.hasKeyword(kw,k)?'<span class="sub" title="config/keywords.json 에 추가하면 다음 수집부터 셉니다">수집 전</span>':fmt(per[k])}</td>`).join('')}
       <td class="num"><b>${fmt(sum)}</b></td>
       <td class="num"><span class="delta ${cls}">${ch>0?'+':''}${ch.toFixed(1)}%</span></td>
       <td>${sparkline(daily, 'var(--accent)')}</td>
@@ -436,7 +451,7 @@ async function renderKwTable(){
   });
 }
 async function renderKwChart(){
-  const pfs = state.pfFilter==='all' ? PF_KEYS : [state.pfFilter];
+  const pfs = state.pfFilter==='all' ? PF_KEYS.filter(k=>!DataSource.isOff(k)) : [state.pfFilter];
   $('#pf-filter').innerHTML = ['all',...PF_KEYS].map(k=>`<button data-pf="${k}" aria-pressed="${state.pfFilter===k}">${k==='all'?'전체':PLATFORMS[k].name}</button>`).join('');
   $('#pf-filter').querySelectorAll('button').forEach(b=>b.onclick=()=>{state.pfFilter=b.dataset.pf; renderKwChart()});
   if(!state.selKw){$('#kw-chart').innerHTML='<p class="sub">키워드를 추가하세요.</p>';$('#legend').innerHTML='';$('#chart-title').textContent='일별 게시물 수';$('#chart-sub').textContent='';return}
@@ -475,21 +490,22 @@ async function renderCollab(){
   $('#campaign-filter').innerHTML=`<option value="all">모든 캠페인</option>`+camps.map(c=>`<option value="${esc(c)}"${c===state.campaign?' selected':''}>${esc(c)}</option>`).join('');
   const list = state.posts.map((p,i)=>({...p,i})).filter(p=>state.campaign==='all'||p.campaign===state.campaign);
   const ms = await Promise.all(list.map(p=>DataSource.postMetrics(p)));
-  let V=0,E=0; ms.forEach(m=>{V+=m.views;E+=m.likes+m.comments+m.shares});
-  const byPf={}; list.forEach((p,j)=>{byPf[p.platform]=(byPf[p.platform]||0)+ms[j].views});
+  let V=0,E=0; ms.forEach(m=>{V+=m.views||0;E+=m.likes+m.comments+m.shares});
+  const done=ms.filter(m=>!m.pending), avgEr=done.length?done.reduce((a,m)=>a+erOf(m),0)/done.length:0;
+  const byPf={}; list.forEach((p,j)=>{byPf[p.platform]=(byPf[p.platform]||0)+(ms[j].views||0)});
   const topPf=Object.entries(byPf).sort((a,b)=>b[1]-a[1])[0];
   $('#kpis').innerHTML=`
     <div class="kpi"><div class="l">협업 게시물</div><div class="v">${list.length}</div><div class="s">${[...new Set(list.map(p=>p.platform))].map(k=>PLATFORMS[k].name).join(' · ')||'없음'}</div></div>
     <div class="kpi"><div class="l">총 조회수</div><div class="v">${compact(V)}</div><div class="s">${topPf?PLATFORMS[topPf[0]].name+'에서 가장 많음':''}</div></div>
     <div class="kpi"><div class="l">총 인게이지먼트</div><div class="v">${compact(E)}</div><div class="s">좋아요 + 댓글 + 공유</div></div>
-    <div class="kpi"><div class="l">평균 인게이지먼트율</div><div class="v">${V?(E/V*100).toFixed(2):'0.00'}%</div><div class="s">인게이지먼트 ÷ 조회수</div></div>`;
+    <div class="kpi"><div class="l">평균 인게이지먼트율</div><div class="v">${avgEr.toFixed(2)}%</div><div class="s">수집된 ${done.length}개 게시물 평균</div></div>`;
   if(!list.some(p=>p.i===state.selPost)) state.selPost=list[0]?.i ?? -1;
-  $('#collab-table').innerHTML=`<thead><tr><th>플랫폼</th><th>크리에이터</th><th>캠페인</th><th>게시일</th><th class="num">조회수</th><th class="num">좋아요</th><th class="num">댓글</th><th class="num">공유</th><th class="num">ER</th><th>조회수 추이</th><th>링크</th><th></th></tr></thead><tbody>`+
-    (list.map((p,j)=>{const m=ms[j], er=m.views?(m.likes+m.comments+m.shares)/m.views*100:0;
+  $('#collab-table').innerHTML=`<thead><tr><th>플랫폼</th><th>크리에이터</th><th>캠페인</th><th>게시일</th><th class="num">조회수</th><th class="num">좋아요</th><th class="num">댓글</th><th class="num">공유</th><th class="num">ER</th><th>추이</th><th>링크</th><th></th></tr></thead><tbody>`+
+    (list.map((p,j)=>{const m=ms[j], er=erOf(m);
       return `<tr class="clickable${p.i===state.selPost?' sel':''}" data-i="${p.i}">
         <td>${pfBadge(p.platform,true)}</td><td class="kw">${esc(p.creator||'-')}${p.example?'<span class="ex">예시</span>':''}</td><td>${esc(p.campaign||'-')}</td><td class="num">${esc(p.date||'-')}</td>
-        ${m.pending?(m.reason==='connect'?'<td class="num" colspan="4"><span class="sub" title="이 플랫폼은 아직 수집 연동 전입니다. 수집 연동 탭을 참고하세요">연동 전</span></td>':'<td class="num" colspan="4"><span class="sub" title="config/collab_posts.json 에 추가하면 다음 수집부터 기록합니다">수집 전</span></td>'):`<td class="num">${fmt(m.views)}</td><td class="num">${fmt(m.likes)}</td><td class="num">${fmt(m.comments)}</td><td class="num">${p.platform==='youtube'&&DataSource.isReal('youtube')?'<span class="sub" title="유튜브 API는 공유 수를 제공하지 않습니다">-</span>':fmt(m.shares)}</td>`}
-        <td class="num">${m.pending?'<span class="sub">-</span>':`<b>${er.toFixed(2)}%</b>`}</td><td>${sparkline(m.history.map(h=>h.views),color(p.platform))}</td>
+        ${m.pending?(m.reason==='connect'?'<td class="num" colspan="4"><span class="sub" title="이 플랫폼은 아직 수집 연동 전입니다. 수집 연동 탭을 참고하세요">연동 전</span></td>':'<td class="num" colspan="4"><span class="sub" title="config/collab_posts.json 에 추가하면 다음 수집부터 기록합니다">수집 전</span></td>'):`<td class="num">${m.views==null?'<span class="sub" title="인스타 API는 다른 계정 게시물의 조회수를 제공하지 않습니다">-</span>':fmt(m.views)}</td><td class="num">${fmt(m.likes)}</td><td class="num">${fmt(m.comments)}</td><td class="num">${['youtube','instagram'].includes(p.platform)&&DataSource.isReal(p.platform)?'<span class="sub" title="이 플랫폼 API는 공유 수를 제공하지 않습니다">-</span>':fmt(m.shares)}</td>`}
+        <td class="num">${m.pending?'<span class="sub">-</span>':`<b title="${m.views?'조회수 기준':'팔로워 기준'}">${er.toFixed(2)}%</b>`}</td><td>${sparkline(m.history.map(h=>h.views),color(p.platform))}</td>
         <td><a class="link" href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.url.replace(/^https?:\/\/(www\.)?/,''))}</a></td>
         <td>${p.fromList?'':`<button class="icon-btn" data-cdel="${p.i}" aria-label="삭제" title="삭제">×</button>`}</td></tr>`}).join('') || '<tr><td colspan="12" class="sub">협업 게시물 링크를 등록하면 여기에 표시됩니다.</td></tr>')+'</tbody>';
   $('#collab-table').querySelectorAll('tr[data-i]').forEach(tr=>tr.onclick=e=>{if(e.target.closest('[data-cdel],a'))return;state.selPost=+tr.dataset.i;renderCollab()});
@@ -497,9 +513,10 @@ async function renderCollab(){
   const sp=state.posts[state.selPost];
   if(sp){
     const m=await DataSource.postMetrics(sp);
-    $('#cchart-title').textContent=`${sp.creator||PLATFORMS[sp.platform].name} 게시 후 누적 조회수`;
-    $('#cchart-sub').textContent=`${PLATFORMS[sp.platform].name} · ${sp.date} 게시 · 현재 ${fmt(m.views)}회`;
-    lineChart($('#c-chart'),[{key:sp.platform,label:'누적 조회수',color:color(sp.platform),points:m.history.map(h=>({date:h.date,v:h.views}))}],{height:220});
+    const metric=m.metric||'누적 조회수', nowV=m.history.length?m.history[m.history.length-1].views:0;
+    $('#cchart-title').textContent=`${sp.creator||PLATFORMS[sp.platform].name} 게시 후 ${metric}`;
+    $('#cchart-sub').textContent=`${PLATFORMS[sp.platform].name} · ${sp.date||'게시일 미상'} 게시 · 현재 ${fmt(nowV)}`;
+    lineChart($('#c-chart'),[{key:sp.platform,label:metric,color:color(sp.platform),points:m.history.map(h=>({date:h.date,v:h.views}))}],{height:220});
   } else {$('#c-chart').innerHTML='';$('#cchart-title').textContent='게시 후 조회수 추이'}
 }
 $('#campaign-filter').onchange=e=>{state.campaign=e.target.value;renderCollab()};
