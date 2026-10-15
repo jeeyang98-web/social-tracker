@@ -1,5 +1,24 @@
 {
- "keywords": {},
+ "keywords": {
+  "투슬래시포": {
+   "2026-10-14": {
+    "count": 1,
+    "capped": false
+   }
+  },
+  "twoslashfour": {
+   "2026-10-14": {
+    "count": 1,
+    "capped": false
+   }
+  },
+  "トゥースラッシュフォー": {
+   "2026-10-14": {
+    "count": 1,
+    "capped": false
+   }
+  }
+ },
  "posts": {},
- "updatedAt": "2026-10-15T08:57:14.682Z"
+ "updatedAt": "2026-10-15T09:05:29.567Z"
 }
