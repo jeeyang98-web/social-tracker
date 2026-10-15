@@ -324,7 +324,7 @@ const DEFAULT_POSTS = [
   {url:'https://www.instagram.com/reel/EXAMPLE05/', platform:'instagram', creator:'@runwithme (예시)', campaign:'브랜드 인지도', date:iso(new Date(today-3*DAY)), example:true}
 ];
 const state = {
-  tab: store.get('tab','kw'),
+  tab: ['kw','collab','api'].includes(location.hash.slice(1)) ? location.hash.slice(1) : store.get('tab','kw'),
   range: 30,
   keywords: store.get('keywords', DEFAULT_KW),
   selKw: null,
