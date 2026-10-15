@@ -258,6 +258,8 @@ const DataSource = {
   _cache: {},
   async load(){
     for(const k of ['youtube']){
+      const emb=document.getElementById(`data-${k}`);
+      if(emb){try{this.real[k]=JSON.parse(emb.textContent);continue}catch(e){}}
       try{const r=await fetch(`data/${k}.json`,{cache:'no-store'}); if(r.ok) this.real[k]=await r.json()}catch(e){}
     }
   },
