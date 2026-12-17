@@ -252,6 +252,10 @@
    "2026-12-16": {
     "count": 6,
     "capped": false
+   },
+   "2026-12-17": {
+    "count": 5,
+    "capped": false
    }
   },
   "twoslashfour": {
@@ -506,6 +510,10 @@
    "2026-12-16": {
     "count": 1,
     "capped": false
+   },
+   "2026-12-17": {
+    "count": 1,
+    "capped": false
    }
   },
   "トゥースラッシュフォー": {
@@ -758,6 +766,10 @@
     "capped": false
    },
    "2026-12-16": {
+    "count": 4,
+    "capped": false
+   },
+   "2026-12-17": {
     "count": 4,
     "capped": false
    }
@@ -1146,6 +1158,12 @@
      "views": 13519,
      "likes": 237,
      "comments": 6
+    },
+    {
+     "date": "2026-12-18",
+     "views": 13522,
+     "likes": 237,
+     "comments": 6
     }
    ]
   },
@@ -1531,9 +1549,15 @@
      "views": 729843,
      "likes": 4361,
      "comments": 287
+    },
+    {
+     "date": "2026-12-18",
+     "views": 730274,
+     "likes": 4361,
+     "comments": 287
     }
    ]
   }
  },
- "updatedAt": "2026-12-16T22:42:52.000Z"
+ "updatedAt": "2026-12-17T19:51:50.920Z"
 }
