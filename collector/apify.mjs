@@ -48,6 +48,7 @@ async function runActor(actor, input, { maxWaitMin = 15 } = {}) {
   if (run.status !== 'SUCCEEDED') throw new Error(`${actor} 실행 실패: ${run.status} (run ${run.id})`);
   const items = await api(`/datasets/${run.defaultDatasetId}/items?clean=true&format=json`);
   const usd = run.usageTotalUsd ?? run.stats?.costUsd;
+  if (process.env.APIFY_DEBUG && items[0]) console.log('샘플 결과:', JSON.stringify(items[0]).slice(0, 700));
   console.log(`${actor}: ${items.length}개 결과${usd != null ? `, 비용 $${Number(usd).toFixed(3)}` : ''}`);
   return items;
 }
