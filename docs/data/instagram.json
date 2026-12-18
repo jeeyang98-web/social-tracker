@@ -4,16 +4,28 @@
    "2026-12-17": {
     "count": 0,
     "capped": false
+   },
+   "2026-12-18": {
+    "count": 3,
+    "capped": false
    }
   },
   "twoslashfour": {
    "2026-12-17": {
     "count": 2,
     "capped": false
+   },
+   "2026-12-18": {
+    "count": 2,
+    "capped": false
    }
   },
   "トゥースラッシュフォー": {
    "2026-12-17": {
+    "count": 1,
+    "capped": false
+   },
+   "2026-12-18": {
     "count": 1,
     "capped": false
    }
@@ -1022,5 +1034,5 @@
   "kazuuue_lin": 3550,
   "rioringram_": 55892
  },
- "updatedAt": "2026-12-18T08:22:22.456Z"
+ "updatedAt": "2026-12-18T19:56:24.274Z"
 }
