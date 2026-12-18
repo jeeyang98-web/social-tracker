@@ -36,7 +36,6 @@ jobs:
         if: always()
         env:
           APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
-          APIFY_DEBUG: '1'
           IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
           X_BEARER_TOKEN: ${{ secrets.X_BEARER_TOKEN }}
         run: node collector/apify.mjs
