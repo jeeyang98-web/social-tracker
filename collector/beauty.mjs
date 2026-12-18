@@ -86,13 +86,35 @@ async function main() {
     } catch (e) { console.error(`#${tag} 실패: ${e.message}`); }
   }
 
+  // 인스타는 로그인 없이 해시태그 게시물을 몇 개만 보여줘서, 크리에이터 풀(협업 계정 + 설정의 계정 + 해시태그에서 찾은 계정)의
+  // 지난주 게시물을 계정 피드에서 직접 모은다. 지난주 것만 받으므로 비용은 실제 게시물 수만큼만 든다.
+  const collab = (await readJson('config/collab_posts.json', [])).filter(p => p.platform === 'instagram' && p.account).map(p => p.account);
+  data.pool = [...new Set([...(data.pool || []), ...[...seen.values()].map(x => x.m.ownerUsername).filter(Boolean)])].slice(-(cfg.poolMax || 150));
+  const pool = [...new Set([...collab, ...(cfg.accounts || []), ...data.pool])];
+  if (pool.length) {
+    try {
+      const got = await runActor(ACTOR, {
+        directUrls: pool.map(a => `https://www.instagram.com/${a}/`), resultsType: 'posts',
+        resultsLimit: cfg.perAccount || 8, onlyPostsNewerThan: `${wk.daysBack} days`, addParentData: false,
+      }, { maxWaitMin: 25 });
+      let n = 0;
+      for (const m of got) {
+        const t = Date.parse(m.timestamp || '');
+        if (!m.shortCode || m.error || !(t >= wk.from && t < wk.to)) continue;
+        if (!seen.has(m.shortCode)) { seen.set(m.shortCode, { m, tags: new Set() }); n++; }
+      }
+      console.log(`크리에이터 풀 ${pool.length}개 계정: ${got.length}개 받음, 지난주 게시물 ${n}개 추가`);
+    } catch (e) { console.error(`크리에이터 풀 실패: ${e.message}`); }
+  }
+  const collabSet = new Set(collab.map(a => a.toLowerCase()));
+
   const items = [...seen.values()].map(({ m, tags }) => {
     const reels = m.type === 'Video' || m.productType === 'clips';
     const views = reels ? (m.videoPlayCount ?? m.videoViewCount ?? null) : null;
     const likes = m.likesCount >= 0 ? m.likesCount : 0, comments = m.commentsCount ?? 0;
     return {
       id: m.shortCode, url: m.url || `https://www.instagram.com/p/${m.shortCode}/`, date: m.timestamp,
-      owner: m.ownerUsername || '', ownerName: m.ownerFullName || '', reels, views, likes, comments,
+      owner: m.ownerUsername || '', ownerName: m.ownerFullName || '', withUs: collabSet.has(String(m.ownerUsername || '').toLowerCase()), reels, views, likes, comments,
       caption: String(m.caption || '').replace(/\s+/g, ' ').trim().slice(0, 300),
       tags: [...tags], ...classify(m.caption, m.hashtags, cfg),
       score: reels ? (views || 0) : (likes + comments * 3) * 9,
