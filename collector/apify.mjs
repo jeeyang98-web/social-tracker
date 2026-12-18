@@ -83,12 +83,13 @@ async function instagram(keywords, collab) {
   if (tags.length) {
     try {
       const items = await runActor(ACTORS.instagram, {
-        directUrls: tags.map(t => `https://www.instagram.com/explore/tags/${encodeURIComponent(t)}/`),
+        directUrls: tags.map(t => `https://www.instagram.com/explore/tags/${t}/`),
         resultsType: 'details', resultsLimit: 1,
       });
       keywords.forEach((kw, i) => {
         const tag = tags[i];
-        const it = items.find(x => String(x.name || '').toLowerCase() === tag.toLowerCase()) || items.find(x => decodeURIComponent(String(x.url || '')).includes(`/tags/${tag}`));
+        const dec = v => { try { return decodeURIComponent(String(v || '')); } catch { return String(v || ''); } };
+        const it = items.find(x => dec(x.name).toLowerCase() === tag.toLowerCase()) || items.find(x => decodeURIComponent(String(x.url || '')).includes(`/tags/${tag}`));
         const total = num(it?.postsCount);
         if (total == null) { console.error(`#${tag}: 해시태그 정보를 못 받음`); return; }
         const totals = (data.hashtagTotals[kw] ??= {});
@@ -218,7 +219,7 @@ async function x(keywords, collab) {
   console.log(`X 협업 게시물 ${targets.length}/${collab.length}개 측정`);
   if (targets.length) {
     try {
-      const items = await runActor(ACTORS.x, { startUrls: targets.map(p => p.url.replace('twitter.com', 'x.com')), maxItems: targets.length * 2 });
+      const items = await runActor(ACTORS.x, { tweetIDs: targets.map(p => tweetId(p.url)), maxItems: targets.length * 2 });
       for (const p of targets) {
         const id = tweetId(p.url), m = items.find(t => String(t.id) === id);
         if (!m) { console.error(`X 못 찾음: ${p.url}`); continue; }
