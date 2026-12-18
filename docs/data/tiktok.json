@@ -1,0 +1,39 @@
+{
+ "keywords": {},
+ "posts": {
+  "https://www.tiktok.com/@bibi000118/video/7678299995375701256": {
+   "history": [
+    {
+     "date": "2026-12-18",
+     "views": 24500,
+     "likes": 617,
+     "comments": 7,
+     "shares": 5,
+     "saves": 77,
+     "followers": 170500
+    }
+   ],
+   "id": "7678299995375701256",
+   "account": "bibi000118",
+   "publishedAt": "2026-08-26T11:25:36.000Z"
+  },
+  "https://vt.tiktok.com/ZSVVGyKyG/": {
+   "history": [
+    {
+     "date": "2026-12-18",
+     "views": 143300,
+     "likes": 5526,
+     "comments": 23,
+     "shares": 30,
+     "saves": 492,
+     "followers": 439800
+    }
+   ],
+   "id": "7678319365665656072",
+   "account": "___ky0.o",
+   "publishedAt": "2026-08-26T12:40:48.000Z"
+  }
+ },
+ "source": "apify",
+ "updatedAt": "2026-12-18T07:32:49.852Z"
+}
