@@ -1,0 +1,23 @@
+"""뷰티 콘텐츠 게시물의 대표 이미지를 작게 줄여 docs/data/thumbs/<id>.jpg 로 저장한다.
+인스타 이미지 주소는 며칠 뒤 만료되므로 수집 직후에 돌린다. 이미 있는 썸네일은 건너뛴다."""
+import io, json, os, urllib.request
+from PIL import Image
+
+D = 'docs/data/thumbs'
+os.makedirs(D, exist_ok=True)
+data = json.load(open('docs/data/beauty_content.json', encoding='utf-8'))
+ok = fail = 0
+for w in data.get('weeks', []):
+    for x in w['items']:
+        path = f"{D}/{x['id']}.jpg"
+        if os.path.exists(path) or not x.get('img'):
+            continue
+        try:
+            req = urllib.request.Request(x['img'], headers={'User-Agent': 'Mozilla/5.0'})
+            im = Image.open(io.BytesIO(urllib.request.urlopen(req, timeout=20).read())).convert('RGB')
+            im.thumbnail((240, 300))
+            im.save(path, 'JPEG', quality=68, optimize=True)
+            ok += 1
+        except Exception as e:
+            fail += 1
+print(f'썸네일 {ok}개 저장, {fail}개 실패')

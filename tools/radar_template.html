@@ -358,6 +358,21 @@ a{color:var(--accent);font-weight:600}
 .minithumbs small{color:var(--muted);font-size:11.5px;margin-left:4px}
 tr.hl td{background:var(--accent-soft)}
 @media (prefers-reduced-motion:reduce){.post{transition:none}}
+.cthumb{border:0;padding:0;cursor:zoom-in;flex:none}
+button.ctile{border:0;width:100%;text-align:left;cursor:zoom-in;font:inherit;color:inherit}
+.ctile.has-img span{display:none}
+.pvdlg{border:0;border-radius:18px;padding:0;max-width:min(860px,calc(100vw - 32px));width:100%;background:var(--surface);color:var(--fg);box-shadow:0 24px 60px rgba(0,0,0,.25)}
+.pvdlg::backdrop{background:rgba(20,24,10,.45)}
+.pv{display:grid;grid-template-columns:minmax(0,340px) 1fr}
+.pv-media{position:relative;aspect-ratio:4/5;display:flex;align-items:flex-end;padding:16px;color:#fff;font-weight:700}
+.pv-media em{position:absolute;top:12px;left:12px;font-style:normal;font-size:12px;background:rgba(0,0,0,.55);padding:3px 8px;border-radius:99px}
+.pv-body{padding:18px 20px;display:flex;flex-direction:column;gap:12px;min-width:0;max-height:min(80vh,560px);overflow:auto}
+.pv-head{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.pv-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(80px,1fr));gap:8px}
+.pv-stats div{background:var(--surface-2);border-radius:10px;padding:8px 10px}.pv-stats small{display:block;color:var(--muted);font-size:12px}.pv-stats b{font-size:16px}
+.pv-cap{white-space:pre-wrap;line-height:1.6;margin:0;font-size:14px}
+.pv-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:auto}.pv-foot small{color:var(--muted)}
+@media (max-width:640px){.pv{grid-template-columns:1fr}.pv-media{aspect-ratio:auto;height:260px}}
 </style>
 
 <div class="wrap">
@@ -577,6 +592,7 @@ tr.hl td{background:var(--accent-soft)}
     <div class="gbar"><span></span><div class="controls"><select id="cr-group" aria-label="저장할 그룹"></select><span class="sub">행의 ＋를 누르면 그 계정을 그룹에 저장해요.</span></div></div>
     <p class="gmsg" id="cr-msg" role="status"></p>
     <div id="cr-out"></div>
+    <dialog id="cr-preview" class="pvdlg" aria-label="콘텐츠 미리보기"></dialog>
     <p class="note" id="cr-note">예시 데이터예요. 브랜드·제품·유통사 태그는 실제 연결 시 캡션과 해시태그에서 뽑아요.</p>
   </div>
 
@@ -1663,7 +1679,7 @@ tr.hl td{background:var(--accent-soft)}
       contentsByWeek.push(w.items.filter(x => x.cat !== '기타').map(x => {
         const h = hashStr(x.owner || x.id) % 360;
         return {id:x.id, wi, cat:x.cat, sub:x.sub, brands:x.brands, prods:[], rets:x.rets, ad:x.ad, reels:x.reels, views:x.views, likes:x.likes, comments:x.comments,
-          date:new Date(x.date), caption:x.caption || '(캡션 없음)', score:x.score, url:x.url, bg:grad(hashStr(x.id)),
+          date:new Date(x.date), caption:x.caption || '(캡션 없음)', score:x.score, url:x.url, thumb:x.thumb || null, bg:x.thumb ? `url(${x.thumb}) center/cover, ${grad(hashStr(x.id))}` : grad(hashStr(x.id)),
           creator:{handle:x.owner || '알 수 없음', followers:BEAUTY.followers[x.owner] ?? null, persona:x.ownerName || '', withUs:x.withUs, tone:[`hsl(${h} 70% 60%)`, `hsl(${(h + 40) % 360} 65% 42%)`]}};
       }));
     });
@@ -1720,6 +1736,24 @@ tr.hl td{background:var(--accent-soft)}
       return `<p>광고/협찬 ${a.length}개의 평균 ${m}는 <b>${fmtN(avg(a))}</b>, 비광고 ${o.length}개는 <b>${fmtN(avg(o))}</b>예요. ${avg(a) > avg(o) ? '광고가 더 높게 나왔어요.' : '비광고가 더 높게 나왔어요.'}</p>`;
     }
   }
+  function openPreview(id){
+    const x = contentsByWeek.flat().find(c => c.id === id); if (!x) return;
+    const dlg = document.getElementById('cr-preview');
+    const fol = x.creator.followers;
+    const er = x.views ? (x.likes + x.comments) / x.views * 100 : fol ? (x.likes + x.comments) / fol * 100 : null;
+    dlg.innerHTML = `<div class="pv">
+      <div class="pv-media" style="background:${x.bg}">${x.thumb ? '' : `<span>${esc([...x.caption].slice(0, 80).join(''))}</span>`}${x.reels ? '<em>릴스</em>' : '<em>피드</em>'}</div>
+      <div class="pv-body">
+        <div class="pv-head"><div class="acc">${avatarHtml(x.creator, 'instagram')}<span><b>@${esc(x.creator.handle)}</b><small>${esc(x.creator.persona)}${fol ? ' · 팔로워 ' + fmtN(fol) : ''}</small></span></div>
+          <button type="button" class="gbtn ghost" data-prevclose aria-label="닫기">✕</button></div>
+        <div class="tags"><span class="ctag cat">${esc(x.cat)}</span><span class="ctag">${esc(x.sub)}</span>${x.ad ? '<span class="ctag ad">광고/협찬</span>' : ''}${x.brands.map(b => `<span class="ctag">${esc(b)}</span>`).join('')}${x.rets.map(r => `<span class="ctag">${esc(r)}</span>`).join('')}</div>
+        <div class="pv-stats">${x.views != null ? `<div><small>조회</small><b>${fmtC(x.views)}</b></div>` : ''}<div><small>좋아요</small><b>${fmtC(x.likes)}</b></div><div><small>댓글</small><b>${fmtC(x.comments)}</b></div><div><small>ER</small><b>${er == null ? '-' : er.toFixed(2) + '%'}</b></div></div>
+        <p class="pv-cap">${esc(x.caption)}</p>
+        <div class="pv-foot"><small>${ymd(x.date)} 게시</small>${x.url ? `<a class="gbtn" href="${esc(x.url)}" target="_blank" rel="noopener">인스타그램에서 보기 ↗</a>` : ''}</div>
+      </div></div>`;
+    dlg.showModal();
+  }
+  document.getElementById('cr-preview').addEventListener('click', e => { if (e.target.id === 'cr-preview') e.target.close(); });
   function renderCRank(){
     document.getElementById('cr-main').innerHTML = segHtml(MAINS, crs.main, 'crmain');
     document.getElementById('cr-cat').innerHTML = segHtml(catOpts, crs.cat, 'crcat');
@@ -1736,7 +1770,7 @@ tr.hl td{background:var(--accent-soft)}
     const out = document.getElementById('cr-out');
     if (!list.length) { out.innerHTML = `<p class="empty">${crs.main === 'beauty' ? '조건에 맞는 콘텐츠가 없어요.' : '지금은 뷰티 대분류만 수집해요.'}</p>`; return; }
     if (crs.view === 'card') {
-      out.innerHTML = '<div class="cgrid">' + list.map((x,i) => `<article class="ccard"><div class="ctile" style="background:${x.bg}"><b>${i + 1}</b><span>${esc(x.caption)}</span></div><div class="cbody">
+      out.innerHTML = '<div class="cgrid">' + list.map((x,i) => `<article class="ccard"><button type="button" class="ctile${x.thumb ? ' has-img' : ''}" data-crprev="${esc(x.id)}" style="background:${x.bg}" aria-label="콘텐츠 미리보기"><b>${i + 1}</b><span>${esc(x.caption)}</span></button><div class="cbody">
         <div class="pmeta"><span>@${esc(x.creator.handle)}</span><span>${ymd(x.date)}${x.url ? ` · <a href="${esc(x.url)}" target="_blank" rel="noopener">원본</a>` : ''}</span></div>
         <div class="tags"><span class="ctag cat">${esc(x.cat)}</span><span class="ctag">${esc(x.sub)}</span>${x.ad ? '<span class="ctag ad">광고/협찬</span>' : ''}</div>
         <div class="irow"><b>${mName} ${fmtN(x.score)}</b><span>♥ ${fmtN(x.likes)} · 💬 ${fmtN(x.comments)}</span></div>
@@ -1745,7 +1779,7 @@ tr.hl td{background:var(--accent-soft)}
     }
     out.innerHTML = '<div class="box scroll gtable" style="padding:0"><table><thead><tr><th>순위</th><th>콘텐츠</th><th>중분류</th><th>세부분류</th><th>광고 유형</th><th>브랜드</th><th>제품명</th><th>유통사</th><th>계정/채널</th><th class="num">팔로워 수</th><th class="num">스코어</th><th class="num">조회 수</th><th class="num">좋아요 수</th><th class="num">댓글 수</th></tr></thead><tbody>' +
       list.map((x,i) => `<tr><td><b>${i + 1}</b></td>
-        <td><div class="ccell"><i class="cthumb" style="background:${x.bg}"></i><span><p>${x.url ? `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.caption)}</a>` : esc(x.caption)}</p><small>${ymd(x.date)}</small></span></div></td>
+        <td><div class="ccell"><button type="button" class="cthumb" data-crprev="${esc(x.id)}" style="background:${x.bg}" aria-label="콘텐츠 미리보기" title="미리보기"></button><span><p>${x.url ? `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.caption)}</a>` : esc(x.caption)}</p><small>${ymd(x.date)}</small></span></div></td>
         <td><span class="ctag cat">${esc(x.cat)}</span></td><td><span class="ctag">${esc(x.sub)}</span></td>
         <td>${x.ad ? '<span class="ctag ad">광고/협찬</span>' : '<span class="na">-</span>'}</td>
         <td>${tag(x.brands)}</td><td>${tag(x.prods)}</td><td>${tag(x.rets)}</td>
@@ -1829,6 +1863,8 @@ tr.hl td{background:var(--accent-soft)}
     else if (d.crtype) { crs.type = d.crtype; renderCRank(); }
     else if (d.crview) { crs.view = d.crview; renderCRank(); }
     else if (d.crq) { crs.q = crs.q === d.crq ? null : d.crq; renderCRank(); }
+    else if (d.crprev) { openPreview(d.crprev); }
+    else if (d.prevclose !== undefined) { document.getElementById('cr-preview').close(); }
     else if (d.cradd) { if (saveToGroup('cr-group', 'instagram', [d.cradd], 'cr-msg')) t.classList.add('done'); }
     else if (d.bsmain) { bss.main = d.bsmain; renderBShare(); }
     else if (d.bscat) { bss.cat = d.bscat; renderBShare(); }

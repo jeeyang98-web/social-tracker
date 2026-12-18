@@ -116,6 +116,7 @@ async function main() {
     const likes = m.likesCount >= 0 ? m.likesCount : 0, comments = m.commentsCount ?? 0;
     return {
       id: m.shortCode, url: m.url || `https://www.instagram.com/p/${m.shortCode}/`, date: m.timestamp,
+      img: m.displayUrl || m.images?.[0] || null,
       owner: m.ownerUsername || '', ownerName: m.ownerFullName || '', withUs: collabSet.has(String(m.ownerUsername || '').toLowerCase()), reels, views, likes, comments,
       caption: Array.from(String(m.caption || '').replace(/\s+/g, ' ').trim()).slice(0, 300).join(''),
       tags: [...tags], ...classify(m.caption, m.hashtags, cfg),

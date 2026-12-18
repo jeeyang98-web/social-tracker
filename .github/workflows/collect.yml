@@ -50,6 +50,11 @@ jobs:
           APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
           BEAUTY_FORCE: ${{ github.event.inputs.beauty_force }}
         run: node collector/beauty.mjs
+      - name: 뷰티 콘텐츠 썸네일
+        if: always()
+        run: |
+          pip install --quiet pillow
+          python3 tools/thumbs.py
       - name: 결과 커밋
         if: always()
         run: |

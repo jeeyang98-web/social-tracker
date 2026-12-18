@@ -41,7 +41,14 @@ cfg = load('config/beauty.json', {})
 bd = None
 if beauty.get('weeks'):
     brands = [b['name'] for b in sorted(cfg.get('brands', []), key=lambda b: not b.get('us'))]
-    bd = {'weeks': [{'start': w['start'], 'end': w['end'], 'items': w['items']} for w in beauty['weeks']],
+    import base64, os
+    def with_thumb(x):
+        y = {k: v for k, v in x.items() if k != 'img'}
+        f = f"docs/data/thumbs/{x['id']}.jpg"
+        if x.get('cat') != '기타' and os.path.exists(f):
+            y['thumb'] = 'data:image/jpeg;base64,' + base64.b64encode(open(f, 'rb').read()).decode()
+        return y
+    bd = {'weeks': [{'start': w['start'], 'end': w['end'], 'items': [with_thumb(x) for x in w['items']]} for w in beauty['weeks']],
           'followers': {**{k: v for k, v in ig.get('followers', {}).items()}, **beauty.get('followers', {})},
           'brands': brands, 'retailers': list(cfg.get('retailers', {}).keys()), 'hashtags': cfg.get('hashtags', []),
           'pool': len(set([p['account'] for p in collab if p['platform'] == 'instagram' and p.get('account')] + beauty.get('pool', []) + cfg.get('accounts', [])))}
