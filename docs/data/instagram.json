@@ -1,5 +1,24 @@
 {
- "keywords": {},
+ "keywords": {
+  "투슬래시포": {
+   "2026-12-17": {
+    "count": 0,
+    "capped": false
+   }
+  },
+  "twoslashfour": {
+   "2026-12-17": {
+    "count": 2,
+    "capped": false
+   }
+  },
+  "トゥースラッシュフォー": {
+   "2026-12-17": {
+    "count": 1,
+    "capped": false
+   }
+  }
+ },
  "posts": {
   "DbEz5U6E9ll": {
    "history": [
@@ -940,17 +959,6 @@
    "type": "clips"
   }
  },
- "hashtagTotals": {
-  "투슬래시포": {
-   "2026-12-18": 0
-  },
-  "twoslashfour": {
-   "2026-12-18": 0
-  },
-  "トゥースラッシュフォー": {
-   "2026-12-18": 0
-  }
- },
  "source": "apify",
  "followers": {
   "merci_yuni": 2289,
@@ -1014,5 +1022,5 @@
   "kazuuue_lin": 3550,
   "rioringram_": 55892
  },
- "updatedAt": "2026-12-18T07:36:43.883Z"
+ "updatedAt": "2026-12-18T07:39:02.374Z"
 }
