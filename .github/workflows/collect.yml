@@ -4,6 +4,11 @@ on:
   schedule:
     - cron: '30 15 * * *'   # 매일 00:30 KST
   workflow_dispatch:
+    inputs:
+      beauty_force:
+        description: '뷰티 콘텐츠를 지금 다시 모으기 (1)'
+        required: false
+        default: ''
 
 permissions:
   contents: write
@@ -39,6 +44,12 @@ jobs:
           IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
           X_BEARER_TOKEN: ${{ secrets.X_BEARER_TOKEN }}
         run: node collector/apify.mjs
+      - name: 뷰티 콘텐츠 수집 (월요일)
+        if: always()
+        env:
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+          BEAUTY_FORCE: ${{ github.event.inputs.beauty_force }}
+        run: node collector/beauty.mjs
       - name: 결과 커밋
         if: always()
         run: |

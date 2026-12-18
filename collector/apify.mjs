@@ -39,7 +39,7 @@ async function api(path, opts = {}) {
 }
 
 // 액터를 실행하고 끝날 때까지 기다린 뒤 결과 목록을 돌려준다.
-async function runActor(actor, input, { maxWaitMin = 15 } = {}) {
+export async function runActor(actor, input, { maxWaitMin = 15 } = {}) {
   let run = (await api(`/acts/${actor}/runs?waitForFinish=60`, { method: 'POST', body: JSON.stringify(input) })).data;
   const deadline = Date.now() + maxWaitMin * 60e3;
   while (['READY', 'RUNNING'].includes(run.status)) {
