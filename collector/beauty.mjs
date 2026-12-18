@@ -134,6 +134,10 @@ async function main() {
     } catch (e) { console.error(`팔로워 실패: ${e.message}`); }
   }
 
+  // 같은 주를 다시 모으면 이전에 모은 게시물도 남긴다
+  const prev = data.weeks.find(w => w.start === wk.start);
+  if (prev) for (const x of prev.items) if (!items.some(y => y.id === x.id)) items.push(x);
+  items.sort((a, b) => b.score - a.score);
   data.weeks = [{ start: wk.start, end: wk.end, collectedAt: new Date().toISOString(), hashtags: cfg.hashtags, items },
     ...data.weeks.filter(w => w.start !== wk.start)].sort((a, b) => b.start.localeCompare(a.start)).slice(0, KEEP_WEEKS);
   const withBrand = items.filter(x => x.brands.length).length;
