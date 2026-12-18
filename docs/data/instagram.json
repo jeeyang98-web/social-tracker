@@ -940,17 +940,7 @@
    "type": "clips"
   }
  },
- "hashtagTotals": {
-  "투슬래시포": {
-   "2026-12-18": 0
-  },
-  "twoslashfour": {
-   "2026-12-18": 0
-  },
-  "トゥースラッシュフォー": {
-   "2026-12-18": 0
-  }
- },
+ "hashtagTotals": {},
  "source": "apify",
  "followers": {
   "merci_yuni": 2289,
