@@ -31,6 +31,8 @@ const SUBRULES = [
   ['향수/프래그런스', '향수', ['香水', 'フレグランス', '향수', 'perfume']],
   ['뷰티툴', '브러쉬', ['ブラシ', 'パフ', '브러쉬', '퍼프']],
   ['뷰티디바이스', '디바이스', ['美顔器', '디바이스']],
+  ['메이크업', '기타 메이크업', ['メイク', 'コスメ', 'makeup', 'cosme', '메이크업', '화장품', '코스메']],
+  ['스킨', '기타 스킨케어', ['スキンケア', '美容', '肌', 'skincare', 'beauty', '스킨케어', '피부', '뷰티']],
 ];
 const AD = /#(pr|ad|広告|提供|協賛|プロモーション|タイアップ|광고|협찬|유료광고|sponsored)\b|#pr[^a-z]|提供[:：]|【pr】|\[pr\]|paid partnership/i;
 
@@ -115,7 +117,7 @@ async function main() {
     return {
       id: m.shortCode, url: m.url || `https://www.instagram.com/p/${m.shortCode}/`, date: m.timestamp,
       owner: m.ownerUsername || '', ownerName: m.ownerFullName || '', withUs: collabSet.has(String(m.ownerUsername || '').toLowerCase()), reels, views, likes, comments,
-      caption: String(m.caption || '').replace(/\s+/g, ' ').trim().slice(0, 300),
+      caption: Array.from(String(m.caption || '').replace(/\s+/g, ' ').trim()).slice(0, 300).join(''),
       tags: [...tags], ...classify(m.caption, m.hashtags, cfg),
       score: reels ? (views || 0) : (likes + comments * 3) * 9,
     };

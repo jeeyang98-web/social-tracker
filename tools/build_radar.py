@@ -1,0 +1,59 @@
+"""경쟁사 콘텐츠 레이더 페이지에 수집 데이터를 넣어 docs/radar.html 을 만든다.
+사용법: python3 tools/build_radar.py  (저장소 루트에서)"""
+import json, re
+
+def load(p, fb):
+    try:
+        return json.load(open(p, encoding='utf-8'))
+    except Exception:
+        return fb
+
+def ig_code(url):
+    m = re.search(r'instagram\.com/(?:[\w.]+/)?(?:p|reels?|tv)/([\w-]+)', url)
+    return m.group(1) if m else None
+
+def yt_id(url):
+    m = re.search(r'(?:v=|youtu\.be/|shorts/|live/|embed/)([\w-]{6,})', url)
+    return m.group(1) if m else None
+
+collab = load('config/collab_posts.json', [])
+yt, ig, tt = load('docs/data/youtube.json', {}), load('docs/data/instagram.json', {}), load('docs/data/tiktok.json', {})
+out = []
+for p in collab:
+    q = {k: p.get(k, '') for k in ('url', 'platform', 'account', 'campaign', 'date')}
+    rec = None
+    if p['platform'] == 'youtube':
+        rec = yt.get('posts', {}).get(yt_id(p['url']) or '')
+        if rec: q['channel'] = rec.get('channel')
+    elif p['platform'] == 'instagram':
+        rec = ig.get('posts', {}).get(ig_code(p['url']) or '')
+    elif p['platform'] == 'tiktok':
+        rec = tt.get('posts', {}).get(p['url'])
+    if rec and rec.get('history'):
+        h = rec['history'][-1]
+        for k in ('views', 'likes', 'comments', 'shares', 'followers'):
+            if h.get(k) is not None: q[k] = h[k]
+        q['asOf'] = h['date']
+    out.append(q)
+
+beauty = load('docs/data/beauty_content.json', {'weeks': []})
+cfg = load('config/beauty.json', {})
+bd = None
+if beauty.get('weeks'):
+    brands = [b['name'] for b in sorted(cfg.get('brands', []), key=lambda b: not b.get('us'))]
+    bd = {'weeks': [{'start': w['start'], 'end': w['end'], 'items': w['items']} for w in beauty['weeks']],
+          'followers': {**{k: v for k, v in ig.get('followers', {}).items()}, **beauty.get('followers', {})},
+          'brands': brands, 'retailers': list(cfg.get('retailers', {}).keys()), 'hashtags': cfg.get('hashtags', []),
+          'pool': len(set([p['account'] for p in collab if p['platform'] == 'instagram' and p.get('account')] + beauty.get('pool', []) + cfg.get('accounts', [])))}
+
+def js(o):
+    return json.dumps(o, ensure_ascii=False).replace('</', '<\\/')
+
+s = open('tools/radar_template.html', encoding='utf-8').read()
+s = re.sub(r'(<script type="application/json" id="collab-data">).*?(</script>)', lambda m: m.group(1) + js(out) + m.group(2), s, count=1, flags=re.S)
+s = re.sub(r'<script type="application/json" id="beauty-data">.*?</script>\n?', '', s, flags=re.S)
+if bd:
+    s = s.replace('<script type="application/json" id="collab-data">', f'<script type="application/json" id="beauty-data">{js(bd)}</script>\n<script type="application/json" id="collab-data">', 1)
+open('docs/radar.html', 'w', encoding='utf-8', errors='replace').write(s)
+n = sum(1 for q in out if 'asOf' in q)
+print(f'docs/radar.html: 협업 게시물 {len(out)}개 중 지표 {n}개, 뷰티 콘텐츠 주 {len(bd["weeks"]) if bd else 0}개')
