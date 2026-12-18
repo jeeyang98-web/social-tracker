@@ -15,7 +15,8 @@ const ACTORS = {
   x: 'apidojo~tweet-scraper',
 };
 const DAILY_WINDOW_DAYS = 30;
-const X_SEARCH_MAX = 200;   // X 키워드당 하루 최대 수집 개수 (넘으면 capped)
+const X_SEARCH_MAX = 200;
+const IG_TAG_MAX = 100;   // 인스타 해시태그당 하루 최대 수집 개수   // X 키워드당 하루 최대 수집 개수 (넘으면 capped)
 
 const readJson = async (p, fb) => { try { return JSON.parse(await readFile(p, 'utf8')); } catch { return fb; } };
 const saveJson = async (p, d) => { await mkdir(dirname(p), { recursive: true }); await writeFile(p, JSON.stringify(d, null, 1) + '\n'); };
@@ -78,33 +79,24 @@ async function instagram(keywords, collab) {
   data.keywords ??= {}; data.posts ??= {}; data.hashtagTotals ??= {};
   data.source = 'apify';
 
-  // 키워드: 해시태그의 전체 게시물 수를 매일 기록하고, 전날과의 차이를 그날 새 게시물 수로 본다.
+  // 키워드: 해시태그의 최근 게시물을 받아 어제(KST) 올라온 개수를 센다. 최근 2일치만 받아 비용을 줄인다.
   const tags = keywords.map(k => k.replace(/^#/, '').replace(/\s+/g, '')).filter(Boolean);
-  if (tags.length) {
+  const dayStart = Date.parse(yesterday + 'T00:00:00+09:00'), dayEnd = dayStart + 86400e3;
+  for (const [i, tag] of tags.entries()) {
+    const kw = keywords[i];
+    if (data.keywords[kw]?.[yesterday]) continue;
     try {
       const items = await runActor(ACTORS.instagram, {
-        directUrls: tags.map(t => `https://www.instagram.com/explore/tags/${t}/`),
-        resultsType: 'details', resultsLimit: 1,
+        directUrls: [`https://www.instagram.com/explore/tags/${tag}/`],
+        resultsType: 'posts', resultsLimit: IG_TAG_MAX, onlyPostsNewerThan: '2 days', addParentData: false,
       });
-      keywords.forEach((kw, i) => {
-        const tag = tags[i];
-        const dec = v => { try { return decodeURIComponent(String(v || '')); } catch { return String(v || ''); } };
-        const it = items.find(x => dec(x.name).toLowerCase() === tag.toLowerCase()) || items.find(x => decodeURIComponent(String(x.url || '')).includes(`/tags/${tag}`));
-        const total = num(it?.postsCount);
-        if (total == null) { console.error(`#${tag}: 해시태그 정보를 못 받음`); return; }
-        const totals = (data.hashtagTotals[kw] ??= {});
-        const prevDate = Object.keys(totals).filter(d => d < today).sort().at(-1);
-        totals[today] = total;
-        if (prevDate) {
-          // 여러 날 건너뛰었으면 차이를 날짜 수로 나눠 어제 몫만 기록한다.
-          const gap = Math.max(1, Math.round((Date.parse(today) - Date.parse(prevDate)) / 86400e3));
-          const count = Math.max(0, Math.round((total - totals[prevDate]) / gap));
-          (data.keywords[kw] ??= {})[yesterday] = { count, capped: false, total };
-          console.log(`#${tag}: 전체 ${total}, ${yesterday} 새 게시물 약 ${count}`);
-        } else console.log(`#${tag}: 전체 ${total} (첫날이라 내일부터 하루 증가분이 나와요)`);
-      });
-    } catch (e) { console.error(`인스타 해시태그 실패: ${e.message}`); }
+      const posts = items.filter(x => x.timestamp && !x.error);
+      const count = posts.filter(x => { const t = Date.parse(x.timestamp); return t >= dayStart && t < dayEnd; }).length;
+      (data.keywords[kw] ??= {})[yesterday] = { count, capped: posts.length >= IG_TAG_MAX };
+      console.log(`#${tag} ${yesterday}: ${count}${posts.length >= IG_TAG_MAX ? '+ (상한)' : ''} (받은 게시물 ${posts.length}개)`);
+    } catch (e) { console.error(`#${tag} 실패: ${e.message}`); }
   }
+  delete data.hashtagTotals;
 
   const targets = collab.filter(p => igShortcode(p.url) && due(p, data.posts[igShortcode(p.url)]));
   console.log(`인스타 협업 게시물 ${targets.length}/${collab.length}개 측정`);
@@ -219,7 +211,14 @@ async function x(keywords, collab) {
   console.log(`X 협업 게시물 ${targets.length}/${collab.length}개 측정`);
   if (targets.length) {
     try {
-      const items = await runActor(ACTORS.x, { tweetIDs: targets.map(p => tweetId(p.url)), maxItems: targets.length * 2 });
+      // 이 수집기는 무료 플랜에서 게시물 주소 조회가 안 돼서, 작성자와 작성일(게시물 번호에 들어 있음)로 검색해 찾는다.
+      const day = d => new Date(d).toISOString().slice(0, 10);
+      const terms = targets.map(p => {
+        const ms = Number(BigInt(tweetId(p.url)) >> 22n) + 1288834974657;
+        const user = (p.url.match(/x\.com\/([\w]+)\/status/) || p.url.match(/twitter\.com\/([\w]+)\/status/) || [])[1] || p.account;
+        return `from:${user} since:${day(ms - 86400e3)} until:${day(ms + 2 * 86400e3)}`;
+      });
+      const items = await runActor(ACTORS.x, { searchTerms: terms, sort: 'Latest', maxItems: targets.length * 20 });
       for (const p of targets) {
         const id = tweetId(p.url), m = items.find(t => String(t.id) === id);
         if (!m) { console.error(`X 못 찾음: ${p.url}`); continue; }
