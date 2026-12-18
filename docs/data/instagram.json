@@ -940,7 +940,17 @@
    "type": "clips"
   }
  },
- "hashtagTotals": {},
+ "hashtagTotals": {
+  "투슬래시포": {
+   "2026-12-18": 0
+  },
+  "twoslashfour": {
+   "2026-12-18": 0
+  },
+  "トゥースラッシュフォー": {
+   "2026-12-18": 0
+  }
+ },
  "source": "apify",
  "followers": {
   "merci_yuni": 2289,
@@ -1004,5 +1014,5 @@
   "kazuuue_lin": 3550,
   "rioringram_": 55892
  },
- "updatedAt": "2026-12-18T07:32:26.307Z"
+ "updatedAt": "2026-12-18T07:34:45.414Z"
 }
