@@ -261,7 +261,7 @@ const DataSource = {
   real: {},
   _cache: {},
   async load(){
-    for(const k of ['youtube','instagram','x']){
+    for(const k of ['youtube','instagram','tiktok','x']){
       const emb=document.getElementById(`data-${k}`);
       if(emb){try{this.real[k]=JSON.parse(emb.textContent);continue}catch(e){}}
       try{const r=await fetch(`data/${k}.json`,{cache:'no-store'}); if(r.ok) this.real[k]=await r.json()}catch(e){}
@@ -315,11 +315,19 @@ const DataSource = {
       const h=rec.history, last=h[h.length-1];
       return {views:last.views,likes:last.likes,comments:last.comments,shares:last.shares,metric:'노출수',history:h.map(x=>({date:new Date(x.date),views:x.views}))};
     }
-    // 인스타 API는 남의 게시물 조회수를 주지 않아 팔로워 수 기준으로 인게이지먼트율을 계산한다
+    if(post.platform==='tiktok' && this.isReal('tiktok')){
+      const rec=this.real.tiktok.posts?.[post.url];
+      if(!rec) return {views:0,likes:0,comments:0,shares:0,history:[],pending:true};
+      const h=rec.history, last=h[h.length-1];
+      return {views:last.views,likes:last.likes??0,comments:last.comments,shares:last.shares??0,history:h.map(x=>({date:new Date(x.date),views:x.views}))};
+    }
+    // Apify 수집은 릴스 조회수를 주고, 공식 API는 주지 않아 팔로워 수 기준으로 인게이지먼트율을 계산한다
     if(post.platform==='instagram' && this.isReal('instagram')){
       const rec=this.real.instagram.posts?.[igShortcode(post.url)];
       if(!rec) return {views:0,likes:0,comments:0,shares:0,history:[],pending:true};
       const h=rec.history, last=h[h.length-1];
+      if(last.views) return {views:last.views,likes:last.likes??0,comments:last.comments,shares:0,
+        history:h.map(x=>({date:new Date(x.date),views:x.views??0}))};
       return {views:null,likes:last.likes??0,comments:last.comments,shares:0,followers:last.followers,metric:'좋아요+댓글',
         history:h.map(x=>({date:new Date(x.date),views:(x.likes??0)+x.comments}))};
     }
