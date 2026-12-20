@@ -11,6 +11,15 @@
      "shares": 5,
      "saves": 77,
      "followers": 170500
+    },
+    {
+     "date": "2026-12-21",
+     "views": 24700,
+     "likes": 617,
+     "comments": 7,
+     "shares": 5,
+     "saves": 77,
+     "followers": 170600
     }
    ],
    "id": "7678299995375701256",
@@ -27,6 +36,15 @@
      "shares": 30,
      "saves": 492,
      "followers": 439800
+    },
+    {
+     "date": "2026-12-21",
+     "views": 144500,
+     "likes": 5546,
+     "comments": 22,
+     "shares": 30,
+     "saves": 497,
+     "followers": 440100
     }
    ],
    "id": "7678319365665656072",
@@ -35,5 +53,5 @@
   }
  },
  "source": "apify",
- "updatedAt": "2026-12-19T19:13:58.866Z"
+ "updatedAt": "2026-12-20T19:28:20.591Z"
 }
