@@ -444,6 +444,7 @@ button.ctile{border:0;width:100%;text-align:left;cursor:zoom-in;font:inherit;col
           <button type="button" data-sort="mult" aria-pressed="true">평소 대비순</button>
           <button type="button" data-sort="views" aria-pressed="false">조회수순</button>
         </div>
+        <button type="button" class="ghost trbtn" id="feed-tr" data-crtr hidden aria-pressed="false">한국어로 번역</button><span class="sub" id="feed-trmsg"></span>
       </div>
       <div class="feed" id="feed"></div>
     </section>
@@ -862,7 +863,7 @@ button.ctile{border:0;width:100%;text-align:left;cursor:zoom-in;font:inherit;col
         const mine = (RBY.get(pfOf(x) + ':' + x.owner) || []).filter(y => ctypeOf(y) === ctypeOf(x)).map(y => y.reels ? (y.views || 0) : y.likes + y.comments);
         const base = mine.length > 1 ? avgOf(mine) : metric;
         posts.push({brand:b.id, creator:c, plat:pfOf(x), fmt:FMT_RULES.find(([, re]) => re.test(x.caption || ''))[0], product:x.sub && !x.sub.startsWith('기타') ? x.sub : x.cat,
-          title:[...String(x.caption || '(캡션 없음)')].slice(0, 70).join(''), di, date:dates[di], views:metric, mult:base ? metric / base : 1,
+          title:[...String(x.caption || '(캡션 없음)')].slice(0, 70).join(''), id:x.id, caption:x.caption || '', lang:langOf(x.caption), di, date:dates[di], views:metric, mult:base ? metric / base : 1,
           er:(x.likes + x.comments) / ((x.reels && x.views) || c.followers) * 100, url:x.url, thumb:x.thumb || null, feed:!x.reels && x.views == null});
         if (!b.us && !c.brands.includes(b.id)) c.brands.push(b.id);
       });
@@ -1089,11 +1090,37 @@ button.ctile{border:0;width:100%;text-align:left;cursor:zoom-in;font:inherit;col
     });
   }
 
+  // 캡션 번역: Claude에게 한국어 번역을 받아 이 브라우저에만 저장한다
+  const TR = (() => { try { return JSON.parse(localStorage.getItem('radar-tr') || '{}'); } catch { return {}; } })();
+  const saveTR = () => { try { localStorage.setItem('radar-tr', JSON.stringify(TR)); } catch {} };
+  let trOn = false;
+  const capOf = x => trOn && x.lang !== 'ko' && TR[x.id] ? TR[x.id] : x.caption;
+  let sampleApi = null;
+  (async () => { try { sampleApi = await window.claude?.use?.('sample'); } catch {} if (sampleApi) document.querySelectorAll('[data-crtr]').forEach(b => b.hidden = false); })();
+  let trChain = Promise.resolve();
+  function translateList(list, msgId, rerender){ trChain = trChain.then(() => translateNow(list, msgId, rerender)); return trChain; }
+  async function translateNow(list, msgId, rerender){
+    const need = list.filter(x => x.lang !== 'ko' && !TR[x.id] && x.caption && x.caption !== '(캡션 없음)');
+    const msg = document.getElementById(msgId);
+    if (!need.length || !sampleApi || !trOn) return;
+    try {
+      for (let i = 0; i < need.length; i += 20) {
+        msg.textContent = `번역 중… ${Math.min(i + 20, need.length)}/${need.length}`;
+        const batch = need.slice(i, i + 20);
+        const out = await sampleApi.json('다음 SNS 게시물 캡션들을 자연스러운 한국어로 번역해 줘. 해시태그는 #을 붙인 채 한국어로 옮기고, 브랜드명·제품명·계정명은 원문 그대로 둬. 입력과 같은 id를 키로, 번역문을 값으로 하는 JSON 객체 하나만 답해.\n' + JSON.stringify(Object.fromEntries(batch.map(x => [x.id, x.caption]))), {cache:true});
+        if (out && typeof out === 'object') for (const x of batch) if (typeof out[x.id] === 'string') TR[x.id] = out[x.id];
+        saveTR(); if (trOn) rerender();
+      }
+      msg.textContent = '';
+    } catch (e) { msg.textContent = e && e.code === 'not_granted' ? '번역을 허용하지 않아서 원문으로 보여줘요.' : '번역을 못 했어요. 잠시 뒤 다시 눌러 주세요.'; if (e && e.code === 'not_granted') { trOn = false; document.querySelectorAll('[data-crtr]').forEach(b => b.hidden = true); rerender(); } }
+  }
   function renderFeed(all, mustInclude){
     let ps = posts.filter(p => state.on.has(p.brand) && inRange(p));
     ps.sort((p,q) => state.sort === 'mult' ? q.mult - p.mult : q.views - p.views);
     let list = ps.slice(0, 8);
     if (mustInclude != null && !list.includes(posts[mustInclude])) list.push(posts[mustInclude]);
+    const fb = document.getElementById('feed-tr'); fb.setAttribute('aria-pressed', trOn); fb.textContent = trOn ? '원문 보기' : '한국어로 번역';
+    if (trOn) translateList(list.filter(p => p.id), 'feed-trmsg', () => renderFeed(all, mustInclude));
     const el = document.getElementById('feed');
     if (!list.length) { el.innerHTML = '<p class="empty">이 조건에 맞는 게시물이 없어요.</p>'; return; }
     el.innerHTML = list.map((p,i) => {
@@ -1102,7 +1129,7 @@ button.ctile{border:0;width:100%;text-align:left;cursor:zoom-in;font:inherit;col
       return `<article class="post" id="p-${posts.indexOf(p)}">
         <div class="thumb ${p.plat}"${p.thumb ? ` style="background:url(${p.thumb}) center/cover"` : ''}><span class="rank">${i+1}</span><span class="plat">${plat(p.plat).name}</span></div>
         <div style="min-width:0">
-          <p class="ptitle">${p.url ? `<a href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.title)}</a>` : esc(p.title)}</p>
+          <p class="ptitle">${(t => p.url ? `<a href="${esc(p.url)}" target="_blank" rel="noopener">${esc(t)}</a>` : esc(t))(p.id && trOn && p.lang !== 'ko' && TR[p.id] ? [...TR[p.id]].slice(0, 70).join('') : p.title)}</p>
           <div class="pmeta"><span>@${esc(p.creator.handle)}</span><span>팔로워 ${fmtN(p.creator.followers)}</span><span>${dayKey(p.date)}</span></div>
           <div class="tags"><span class="tag b" style="background:var(--${b.id})">${b.name}</span><span class="tag">${f.name}</span><span class="tag">${esc(p.product)}</span></div>
         </div>
@@ -1828,30 +1855,7 @@ button.ctile{border:0;width:100%;text-align:left;cursor:zoom-in;font:inherit;col
   const CTYPES = [['ig_feed','인스타그램 피드'],['ig_reels','인스타그램 릴스'],['yt_long','유튜브 영상(롱폼)'],['yt_shorts','유튜브 쇼츠'],['x','엑스 콘텐츠'],['tiktok','틱톡 콘텐츠']];
   const CTPF = {ig_feed:'instagram', ig_reels:'instagram', yt_long:'youtube', yt_shorts:'youtube', x:'x', tiktok:'tiktok'};
   const isViewType = t => t !== 'ig_feed' && t !== 'feed';
-  const crs = {main:'beauty', cat:'전체', type:'ig_reels', week:0, ad:'all', ret:'all', view:'list', q:null, lang:'all', ko:false};
-  // 캡션 번역: Claude에게 한국어 번역을 받아 이 브라우저에만 저장한다
-  const TR = (() => { try { return JSON.parse(localStorage.getItem('radar-tr') || '{}'); } catch { return {}; } })();
-  const saveTR = () => { try { localStorage.setItem('radar-tr', JSON.stringify(TR)); } catch {} };
-  const capOf = x => crs.ko && x.lang !== 'ko' && TR[x.id] ? TR[x.id] : x.caption;
-  let sampleApi = null, trBusy = false;
-  (async () => { try { sampleApi = await window.claude?.use?.('sample'); } catch {} if (sampleApi) document.getElementById('cr-tr').hidden = false; })();
-  async function translateList(list){
-    const need = list.filter(x => x.lang !== 'ko' && !TR[x.id] && x.caption && x.caption !== '(캡션 없음)');
-    const msg = document.getElementById('cr-trmsg');
-    if (!need.length || trBusy || !sampleApi) return;
-    trBusy = true;
-    try {
-      for (let i = 0; i < need.length; i += 20) {
-        msg.textContent = `번역 중… ${Math.min(i + 20, need.length)}/${need.length}`;
-        const batch = need.slice(i, i + 20);
-        const out = await sampleApi.json('다음 SNS 게시물 캡션들을 자연스러운 한국어로 번역해 줘. 해시태그는 #을 붙인 채 한국어로 옮기고, 브랜드명·제품명·계정명은 원문 그대로 둬. 입력과 같은 id를 키로, 번역문을 값으로 하는 JSON 객체 하나만 답해.\n' + JSON.stringify(Object.fromEntries(batch.map(x => [x.id, x.caption]))), {cache:true});
-        if (out && typeof out === 'object') for (const x of batch) if (typeof out[x.id] === 'string') TR[x.id] = out[x.id];
-        saveTR(); if (crs.ko) renderCRank();
-      }
-      msg.textContent = '';
-    } catch (e) { msg.textContent = e && e.code === 'not_granted' ? '번역을 허용하지 않아서 원문으로 보여줘요.' : '번역을 못 했어요. 잠시 뒤 다시 눌러 주세요.'; if (e && e.code === 'not_granted') { crs.ko = false; document.getElementById('cr-tr').hidden = true; renderCRank(); } }
-    trBusy = false;
-  }
+  const crs = {main:'beauty', cat:'전체', type:'ig_reels', week:0, ad:'all', ret:'all', view:'list', q:null, lang:'all'};
   const QS = [
     ['트렌드','지금 이 조건에서 뭐가 잘 되고 있어?','trend'],
     ['콘텐츠','상위권 콘텐츠들의 공통점이 뭐야?','common'],
@@ -1911,8 +1915,8 @@ button.ctile{border:0;width:100%;text-align:left;cursor:zoom-in;font:inherit;col
     document.querySelectorAll('[data-crview]').forEach(b => b.setAttribute('aria-pressed', b.dataset.crview === crs.view));
     const list = filterContents(crs).sort((a,b) => b.score - a.score).slice(0, 100);
     document.getElementById('cr-count').textContent = `총 ${list.length}개`;
-    document.getElementById('cr-tr').setAttribute('aria-pressed', crs.ko); document.getElementById('cr-tr').textContent = crs.ko ? '원문 보기' : '한국어로 번역';
-    if (crs.ko) translateList(list);
+    document.getElementById('cr-tr').setAttribute('aria-pressed', trOn); document.getElementById('cr-tr').textContent = trOn ? '원문 보기' : '한국어로 번역';
+    if (trOn) translateList(list, 'cr-trmsg', renderCRank);
     document.getElementById('cr-qs').innerHTML = QS.map(([t,q,id]) => `<button type="button" class="qchip" data-crq="${id}" aria-pressed="${crs.q === id}"><i>${t}</i>${q}</button>`).join('');
     document.getElementById('cr-ans').innerHTML = crs.q ? answer(crs.q, list) : '<p class="sub">궁금한 질문을 누르면 지금 조건의 콘텐츠를 분석해서 보여줘요.</p>';
     groupOptions('cr-group', CTPF[crs.type]);
@@ -2013,7 +2017,7 @@ button.ctile{border:0;width:100%;text-align:left;cursor:zoom-in;font:inherit;col
     else if (d.crcat) { crs.cat = d.crcat; renderCRank(); }
     else if (d.crtype) { crs.type = d.crtype; renderCRank(); }
     else if (d.crview) { crs.view = d.crview; renderCRank(); }
-    else if (d.crtr !== undefined) { crs.ko = !crs.ko; renderCRank(); }
+    else if (d.crtr !== undefined) { trOn = !trOn; renderCRank(); if (typeof render === 'function') render(); }
     else if (d.crq) { crs.q = crs.q === d.crq ? null : d.crq; renderCRank(); }
     else if (d.crprev) { openPreview(d.crprev); }
     else if (d.prevclose !== undefined) { document.getElementById('cr-preview').close(); }
