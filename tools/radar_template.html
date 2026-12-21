@@ -2135,7 +2135,7 @@ button.ctile{border:0;width:100%;text-align:left;cursor:zoom-in;font:inherit;col
     if (sd.camp !== 'all' && !camps.includes(sd.camp)) sd.camp = 'all';
     const cn = c => rows.filter(r => r.campaign === c).length;
     $('sd-camps').innerHTML = '<span class="lab">캠페인</span>' + `<button type="button" data-sdcamp="all" aria-pressed="${sd.camp === 'all'}">전체</button>` + camps.map(c => `<button type="button" data-sdcamp="${esc(c)}" aria-pressed="${sd.camp === c}">${esc(c)} · ${cn(c)}</button>`).join('') +
-      (addingCamp ? '<input id="sd-newcamp" placeholder="새 캠페인 이름" aria-label="새 캠페인 이름"><button type="button" class="addc" data-sdcampsave>추가</button>' : '<button type="button" class="addc" data-sdcampnew>＋ 캠페인</button>');
+      (addingCamp ? '<input id="sd-newcamp" placeholder="새 캠페인 이름" aria-label="새 캠페인 이름"><button type="button" class="addc" data-sdcampsave>추가</button>' : '<button type="button" class="addc" data-sdcampnew>＋ 캠페인</button>') + (camps.length ? '<button type="button" class="addc" data-sdcampedit>편집</button>' : '');
     if (addingCamp) setTimeout(() => $('sd-newcamp')?.focus());
     const base = rows.filter(r => (sd.camp === 'all' || r.campaign === sd.camp) && (sd.pf === 'all' || r.pf === sd.pf));
     const counts = ST.map((_, i) => base.filter(r => (r.status ?? 0) === i).length);
@@ -2260,6 +2260,21 @@ button.ctile{border:0;width:100%;text-align:left;cursor:zoom-in;font:inherit;col
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = '시딩_일괄등록_양식.xlsx'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
   }
 
+  function openCampEdit(){
+    const dlg = $('sd-dlg'); dlg.dataset.id = '';
+    const draw = () => { const cs = allCamps(); const cn = c => rows.filter(r => r.campaign === c).length;
+      dlg.innerHTML = `<form method="dialog" id="sd-cform"><h2 style="margin:0">캠페인 편집</h2><p class="sub">이름을 바꾸면 그 캠페인에 들어 있는 인플루언서도 함께 바뀌어요. 삭제하면 캠페인만 지워지고 인플루언서는 남아요(캠페인 칸이 비어요).</p>
+        ${cs.length ? `<div style="display:flex;flex-direction:column;gap:8px">${cs.map((c, i) => `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><input data-ci="${i}" value="${esc(c)}" aria-label="${esc(c)} 이름" style="flex:1;min-width:160px;font:inherit;font-size:13.5px;color:var(--fg);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px 10px"><span class="sdmeta" style="min-width:44px">${cn(c)}명</span><button type="button" class="gbtn ghost" data-sdcren="${i}">이름 저장</button><button type="button" class="gbtn danger" data-sdcdel="${i}">삭제</button></div>`).join('')}</div>` : '<p class="empty">아직 캠페인이 없어요.</p>'}
+        <p class="sub" id="sd-cerr" role="alert"></p><div class="acts"><button type="button" class="gbtn ghost" data-sdcancel>닫기</button></div></form>`;
+      dlg._camps = cs; };
+    dlg._draw = draw; draw(); dlg.showModal();
+  }
+  async function retagCamp(from, to){
+    const hit = rows.filter(r => r.campaign === from); let fail = 0;
+    for (const r of hit) { const {id, ...b} = r; try { await db.doc('seeding/' + id).set({...b, campaign:to, updated:new Date().toISOString()}); } catch (e) { fail++; } }
+    return fail;
+  }
+  async function saveMeta(list){ campMeta = list; try { await db.doc('seeding_meta/campaigns').set({list}); return true; } catch (e) { return false; } }
   function openForm(r){
     const dlg = $('sd-dlg'), isNew = !r; dlg.dataset.id = r ? r.id : ''; r = r || {pf:'instagram', status:1, contact:today(), posts:[]};
     dlg.innerHTML = `<form method="dialog" id="sd-form"><h2 style="margin:0">${isNew ? '인플루언서 추가' : '인플루언서 수정'}</h2>
@@ -2313,6 +2328,16 @@ button.ctile{border:0;width:100%;text-align:left;cursor:zoom-in;font:inherit;col
     else if (d.sdadd !== undefined) { if (!db) return setState('저장 기능을 아직 불러오지 못했어요. 로그인 상태에서 다시 열어 주세요.'); openForm(null); }
     else if (d.sdst) { sd.st = d.sdst; render(); }
     else if (d.sdcamp) { sd.camp = d.sdcamp; render(); }
+    else if (d.sdcampedit !== undefined) { if (!db) return setState('저장 기능을 아직 불러오지 못했어요.'); openCampEdit(); }
+    else if (d.sdcren) { const dlg = $('sd-dlg'), from = dlg._camps[+d.sdcren], to = dlg.querySelector(`[data-ci="${d.sdcren}"]`).value.trim();
+      if (!to) { $('sd-cerr').textContent = '이름을 비울 수는 없어요. 지우려면 삭제를 눌러 주세요.'; return; }
+      if (to === from) return; if (allCamps().includes(to)) { $('sd-cerr').textContent = '같은 이름의 캠페인이 이미 있어요.'; return; }
+      t.disabled = true; const ok = await saveMeta(allCamps().map(c => c === from ? to : c)); const fail = await retagCamp(from, to); if (sd.camp === from) sd.camp = to;
+      setTimeout(() => { dlg._draw(); $('sd-cerr').textContent = !ok || fail ? '일부를 저장하지 못했어요. 편집 권한을 확인해 주세요.' : `"${from}" 이름을 "${to}"로 바꿨어요.`; render(); }, 50); }
+    else if (d.sdcdel) { const dlg = $('sd-dlg'), name = dlg._camps[+d.sdcdel], n = rows.filter(r => r.campaign === name).length;
+      if (!t.dataset.armed) { t.dataset.armed = '1'; t.textContent = n ? `${n}명 캠페인 비우고 삭제` : '한 번 더 누르면 삭제'; return; }
+      t.disabled = true; const ok = await saveMeta(allCamps().filter(c => c !== name)); const fail = await retagCamp(name, ''); if (sd.camp === name) sd.camp = 'all';
+      setTimeout(() => { dlg._draw(); $('sd-cerr').textContent = !ok || fail ? '일부를 지우지 못했어요. 편집 권한을 확인해 주세요.' : `"${name}" 캠페인을 삭제했어요.`; render(); }, 50); }
     else if (d.sdcampnew !== undefined) { if (!db) return setState('저장 기능을 아직 불러오지 못했어요.'); addingCamp = true; render(); }
     else if (d.sdcampsave !== undefined) { const n = await addCamp($('sd-newcamp').value); addingCamp = false; if (n) sd.camp = n; render(); }
     else if (d.sdedit) openForm(rows.find(r => r.id === d.sdedit));
