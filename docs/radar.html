@@ -581,6 +581,7 @@ button.ctile{border:0;width:100%;text-align:left;cursor:zoom-in;font:inherit;col
       <div class="rkrow"><span class="rklab">고급 필터</span>
         <label class="rkmini">광고 구분<select id="cr-ad"><option value="all">전체</option><option value="ad">광고/협찬</option><option value="organic">비광고</option></select></label>
         <label class="rkmini">유통사<select id="cr-ret"></select></label>
+        <label class="rkmini">사용언어<select id="cr-lang"><option value="all">전체</option><option value="ko">한국어</option><option value="ja">일본어</option><option value="en">영어</option></select></label>
         <div class="seg" style="margin-left:auto" role="group" aria-label="보기 방식"><button type="button" data-crview="list" aria-pressed="true">목록형</button><button type="button" data-crview="card" aria-pressed="false">카드형</button></div>
       </div>
     </section>
@@ -1793,7 +1794,7 @@ button.ctile{border:0;width:100%;text-align:left;cursor:zoom-in;font:inherit;col
       contentsByWeek.push(w.items.filter(x => x.cat !== '기타').map(x => {
         const h = hashStr(x.owner || x.id) % 360;
         return {id:x.id, wi, ctype:x.ctype || (x.reels ? 'ig_reels' : 'ig_feed'), platform:x.platform || 'instagram', cat:x.cat, sub:x.sub, brands:x.brands, prods:[], rets:x.rets, ad:x.ad, reels:x.reels, views:x.views, likes:x.likes, comments:x.comments,
-          date:new Date(x.date), caption:x.caption || '(캡션 없음)', score:x.score, url:x.url, thumb:x.thumb || null, bg:x.thumb ? `url(${x.thumb}) center/cover, ${grad(hashStr(x.id))}` : grad(hashStr(x.id)),
+          lang:langOf(x.caption), date:new Date(x.date), caption:x.caption || '(캡션 없음)', score:x.score, url:x.url, thumb:x.thumb || null, bg:x.thumb ? `url(${x.thumb}) center/cover, ${grad(hashStr(x.id))}` : grad(hashStr(x.id)),
           creator:{handle:x.owner || '알 수 없음', plat:x.platform || 'instagram', followers:BEAUTY.followers[x.owner] ?? null, persona:x.ownerName || '', withUs:x.withUs, tone:[`hsl(${h} 70% 60%)`, `hsl(${(h + 40) % 360} 65% 42%)`]}};
       }));
     });
@@ -1805,10 +1806,13 @@ button.ctile{border:0;width:100%;text-align:left;cursor:zoom-in;font:inherit;col
     document.getElementById('bs-note').textContent = `실제 수집 데이터예요. 브랜드 ${BSB.length}개(투슬래시포 포함)를 캡션에서 찾아 계산해요. 아직 수집 규모가 작아 점유율은 참고용이에요.`;
   }
 
+  // 캡션 글자로 언어를 판별한다: 한글이 있으면 한국어, 가나가 있으면 일본어, 한자만 있으면 일본어, 영문만 있으면 영어
+  function langOf(t, raw){ const t0 = String(t || ''); t = raw ? t0 : t0.replace(/[#@][^\s#@]+/g, ' '); const ko = (t.match(/[\uac00-\ud7a3]/g) || []).length, ja = (t.match(/[\u3040-\u30ff]/g) || []).length, han = (t.match(/[\u4e00-\u9fff]/g) || []).length, en = (t.match(/[A-Za-z]/g) || []).length;
+    if (ko && ko >= ja) return 'ko'; if (ja || han) return 'ja'; if (en >= 3) return 'en'; return raw ? 'etc' : langOf(t0, true); }
   function filterContents(f){
     if (f.main !== 'beauty') return [];
     return contentsByWeek[f.week].filter(x => (f.cat === '전체' || x.cat === f.cat) && (f.type === 'all' || (f.type === 'reels' ? x.reels : f.type === 'feed' ? !x.reels : (x.ctype || (x.reels ? 'ig_reels' : 'ig_feed')) === f.type)) &&
-      (f.ad === 'all' || (f.ad === 'ad') === x.ad) && (f.ret === 'all' || x.rets.includes(f.ret)));
+      (f.ad === 'all' || (f.ad === 'ad') === x.ad) && (f.ret === 'all' || x.rets.includes(f.ret)) && (!f.lang || f.lang === 'all' || x.lang === f.lang));
   }
   const segHtml = (opts, cur, attr) => opts.map(([v,n]) => `<button type="button" data-${attr}="${esc(v)}" aria-pressed="${v === cur}">${n}</button>`).join('');
   const catOpts = [['전체','전체'], ...Object.keys(SUBS).map(k => [k,k])];
@@ -1821,7 +1825,7 @@ button.ctile{border:0;width:100%;text-align:left;cursor:zoom-in;font:inherit;col
   const CTYPES = [['ig_feed','인스타그램 피드'],['ig_reels','인스타그램 릴스'],['yt_long','유튜브 영상(롱폼)'],['yt_shorts','유튜브 쇼츠'],['x','엑스 콘텐츠'],['tiktok','틱톡 콘텐츠']];
   const CTPF = {ig_feed:'instagram', ig_reels:'instagram', yt_long:'youtube', yt_shorts:'youtube', x:'x', tiktok:'tiktok'};
   const isViewType = t => t !== 'ig_feed' && t !== 'feed';
-  const crs = {main:'beauty', cat:'전체', type:'ig_reels', week:0, ad:'all', ret:'all', view:'list', q:null};
+  const crs = {main:'beauty', cat:'전체', type:'ig_reels', week:0, ad:'all', ret:'all', view:'list', q:null, lang:'all'};
   const QS = [
     ['트렌드','지금 이 조건에서 뭐가 잘 되고 있어?','trend'],
     ['콘텐츠','상위권 콘텐츠들의 공통점이 뭐야?','common'],
@@ -1877,7 +1881,7 @@ button.ctile{border:0;width:100%;text-align:left;cursor:zoom-in;font:inherit;col
     document.getElementById('cr-main').innerHTML = segHtml(MAINS, crs.main, 'crmain');
     document.getElementById('cr-cat').innerHTML = segHtml(catOpts, crs.cat, 'crcat');
     document.getElementById('cr-type').innerHTML = CTYPES.map(([v,n]) => `<option value="${v}">${n}</option>`).join(''); document.getElementById('cr-type').value = crs.type;
-    document.getElementById('cr-week').value = crs.week; document.getElementById('cr-ad').value = crs.ad; document.getElementById('cr-ret').value = crs.ret;
+    document.getElementById('cr-week').value = crs.week; document.getElementById('cr-ad').value = crs.ad; document.getElementById('cr-ret').value = crs.ret; document.getElementById('cr-lang').value = crs.lang;
     document.querySelectorAll('[data-crview]').forEach(b => b.setAttribute('aria-pressed', b.dataset.crview === crs.view));
     const list = filterContents(crs).sort((a,b) => b.score - a.score).slice(0, 100);
     document.getElementById('cr-count').textContent = `총 ${list.length}개`;
@@ -2000,7 +2004,7 @@ button.ctile{border:0;width:100%;text-align:left;cursor:zoom-in;font:inherit;col
     else if (t.matches('[data-irsel]')) { t.checked ? irs.sel.add(t.dataset.irsel) : irs.sel.delete(t.dataset.irsel); }
     else if (t.matches('[data-irall]')) { irList(irs.month).forEach(x => t.checked ? irs.sel.add(x.c.handle) : irs.sel.delete(x.c.handle)); }
     else if (id === 'cr-type') { crs.type = t.value; return renderCRank(); }
-    else if (id === 'cr-week') { crs.week = +t.value; return renderCRank(); } else if (id === 'cr-ad') { crs.ad = t.value; return renderCRank(); } else if (id === 'cr-ret') { crs.ret = t.value; return renderCRank(); }
+    else if (id === 'cr-week') { crs.week = +t.value; return renderCRank(); } else if (id === 'cr-ad') { crs.ad = t.value; return renderCRank(); } else if (id === 'cr-ret') { crs.ret = t.value; return renderCRank(); } else if (id === 'cr-lang') { crs.lang = t.value; return renderCRank(); }
     else if (id === 'bs-week') { bss.week = +t.value; return renderBShare(); } else if (id === 'bs-ad') { bss.ad = t.value; return renderBShare(); } else if (id === 'bs-ret') { bss.ret = t.value; return renderBShare(); }
     else return;
     renderIRank();
