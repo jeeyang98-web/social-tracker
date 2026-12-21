@@ -89,9 +89,9 @@ async function x(cfg, wk) {
   const followers = {}, pics = {};
   const day = t => new Date(t).toISOString().slice(0, 10);
   const terms = (cfg.xQueries || ['コスメ min_faves:100', 'メイク min_faves:100', '韓国コスメ min_faves:50'])
-    .map(q => `${q} since:${day(wk.from + 9 * 3600e3)} until:${day(wk.to + 9 * 3600e3)} -filter:retweets`);
+    .map(q => `${q} since:${day(wk.from + 9 * 3600e3)} until:${day(wk.to + 9 * 3600e3)} -filter:retweets -filter:replies lang:ja`);
   try {
-    const got = await runActor('apidojo~tweet-scraper', { searchTerms: terms, sort: 'Top', maxItems: cfg.xMax || 90 });
+    const got = await runActor('apidojo~tweet-scraper', { searchTerms: terms, sort: 'Latest', maxItems: cfg.xMax || 150 });
     const seen = new Set();
     const items = got.filter(t => t.id && !t.noResults && !seen.has(t.id) && seen.add(t.id)).filter(t => { const d = Date.parse(t.createdAt || ''); return d >= wk.from && d < wk.to; }).map(t => {
       const h = t.author?.userName || '';
@@ -102,8 +102,11 @@ async function x(cfg, wk) {
         views: num(t.viewCount), likes: num(t.likeCount) ?? 0, comments: num(t.replyCount) ?? 0, shares: (num(t.retweetCount) ?? 0) + (num(t.quoteCount) ?? 0),
         hashtags: (t.entities?.hashtags || []).map(x => x.text) }, cfg, t.fullText || t.text, ['x']);
     });
-    console.log(`X: ${got.length}개 받음, 지난주 게시물 ${items.length}개`);
-    return { items, followers, pics };
+    // 최신순으로 받으므로 반응이 큰 것만 남긴다
+    items.sort((a, b) => (b.likes + b.shares) - (a.likes + a.shares));
+    const top = items.slice(0, cfg.xKeep || 40);
+    console.log(`X: ${got.length}개 받음, 지난주 게시물 ${items.length}개 중 반응 상위 ${top.length}개`);
+    return { items: top, followers, pics };
   } catch (e) { console.error(`X 실패: ${e.message}`); return { items: [], followers, pics }; }
 }
 
@@ -117,7 +120,9 @@ async function main() {
   if (week.multiAt && !force) { console.log(`${wk.start} 주의 유튜브·틱톡·X 는 이미 수집됨`); return; }
   // 인스타 게시물에 유형 표시
   week.items.forEach(x => { if (!x.ctype) { x.platform = 'instagram'; x.ctype = x.reels ? 'ig_reels' : 'ig_feed'; } });
-  const parts = [await youtube(cfg, wk), process.env.APIFY_TOKEN ? await tiktok(cfg, wk) : { items: [] }, process.env.APIFY_TOKEN ? await x(cfg, wk) : { items: [] }];
+  const only = (process.env.MULTI_PLATFORMS || 'youtube,tiktok,x').split(',').map(s => s.trim()).filter(Boolean);
+  const none = { items: [] };
+  const parts = [only.includes('youtube') ? await youtube(cfg, wk) : none, process.env.APIFY_TOKEN && only.includes('tiktok') ? await tiktok(cfg, wk) : none, process.env.APIFY_TOKEN && only.includes('x') ? await x(cfg, wk) : none];
   data.followers ??= {}; data.pics ??= {};
   for (const p of parts) {
     for (const it of p.items) { const i = week.items.findIndex(y => y.id === it.id); if (i >= 0) week.items[i] = it; else week.items.push(it); }

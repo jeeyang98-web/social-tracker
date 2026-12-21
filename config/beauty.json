@@ -248,5 +248,12 @@
  },
  "perAccount": 4,
  "poolMax": 150,
- "accounts": []
+ "accounts": [],
+ "tiktokPerTag": 15,
+ "xQueries": [
+  "コスメ",
+  "メイク",
+  "韓国コスメ"
+ ],
+ "xMax": 150
 }

@@ -13,6 +13,10 @@ on:
         description: '유튜브·틱톡·X 뷰티 콘텐츠를 지금 다시 모으기 (1)'
         required: false
         default: ''
+      multi_platforms:
+        description: '다시 모을 플랫폼 (예: x). 비우면 전부'
+        required: false
+        default: ''
 
 permissions:
   contents: write
@@ -60,6 +64,7 @@ jobs:
           APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
           YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
           BEAUTY_FORCE: ${{ github.event.inputs.multi_force }}
+          MULTI_PLATFORMS: ${{ github.event.inputs.multi_platforms }}
         run: node collector/beauty_multi.mjs
       - name: 프로필 사진 주소
         if: always()
