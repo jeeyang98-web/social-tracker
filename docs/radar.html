@@ -382,6 +382,11 @@ button.ctile{border:0;width:100%;text-align:left;cursor:zoom-in;font:inherit;col
 .sdpipe button b{font-variant-numeric:tabular-nums}
 .sdpipe button[aria-pressed="true"]{background:linear-gradient(120deg,var(--lime),var(--neon));color:var(--on-lime);border-color:transparent}
 .sdbar{display:flex;gap:8px;flex-wrap:wrap}
+.sdcamps{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.sdcamps .lab{font-size:12.5px;color:var(--muted);margin-right:4px}
+.sdcamps button{appearance:none;font:inherit;font-size:12.5px;border:1px solid var(--line);background:var(--surface-2);color:var(--fg);border-radius:8px;padding:5px 10px;cursor:pointer}
+.sdcamps button[aria-pressed="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.sdcamps .addc{background:none;border-style:dashed;color:var(--accent);font-weight:700}
+.sdcamps input{font:inherit;font-size:12.5px;border:1px solid var(--line);border-radius:8px;padding:5px 8px;background:var(--surface);color:var(--fg);width:160px}
 .sdbar input{flex:1;min-width:180px;font:inherit;font-size:13px;color:var(--fg);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:7px 10px}
 .sdst{font-size:12px;font-weight:700;padding:3px 8px;border-radius:99px;border:0;font-family:inherit;cursor:pointer}
 .sdst.s0{background:var(--surface-2);color:var(--muted)}.sdst.s1{background:var(--warn-soft);color:var(--warn)}.sdst.s2{background:#e8eefc;color:#3557b7}.sdst.s3{background:#f2e8fc;color:#7a3ab7}.sdst.s4{background:var(--good-soft);color:var(--good)}.sdst.s5{background:var(--bad-soft);color:var(--bad)}
@@ -728,7 +733,8 @@ button.ctile{border:0;width:100%;text-align:left;cursor:zoom-in;font:inherit;col
       <p class="sub" id="sd-state" role="status"></p>
       <div class="kpis" id="sd-kpis"></div>
       <div class="sdpipe" id="sd-pipe" role="group" aria-label="진행 단계로 거르기"></div>
-      <div class="sdbar"><input type="search" id="sd-q" placeholder="계정, 캠페인, 메모 검색" aria-label="시딩 검색"><select id="sd-camp" aria-label="캠페인"></select><select id="sd-pf" aria-label="플랫폼"><option value="all">전체 플랫폼</option><option value="instagram">인스타그램</option><option value="youtube">유튜브</option><option value="tiktok">틱톡</option><option value="x">X</option></select></div>
+      <div class="sdcamps" id="sd-camps" role="group" aria-label="캠페인으로 거르기"></div>
+      <div class="sdbar"><input type="search" id="sd-q" placeholder="계정, 캠페인, 메모 검색" aria-label="시딩 검색"><select id="sd-pf" aria-label="플랫폼"><option value="all">전체 플랫폼</option><option value="instagram">인스타그램</option><option value="youtube">유튜브</option><option value="tiktok">틱톡</option><option value="x">X</option></select></div>
       <div class="box scroll gtable" style="padding:0"><table id="sd-table"></table></div>
     </section>
     <dialog id="sd-dlg" class="pvdlg sddlg" aria-label="시딩 입력"></dialog>
@@ -2116,7 +2122,9 @@ button.ctile{border:0;width:100%;text-align:left;cursor:zoom-in;font:inherit;col
   const cleanHandle = h => String(h || '').trim().replace(/^https?:\/\/[^/]+\/@?/, '').replace(/^@/, '').replace(/[/?#].*$/, '');
   const today = () => { const d = new Date(Date.now() + 9 * 3600e3); return d.toISOString().slice(0, 10); };
 
-  let db = null, rows = [], mets = {}, ready = false;
+  let db = null, rows = [], mets = {}, ready = false, campMeta = [], campVer = false, addingCamp = false;
+  const allCamps = () => [...new Set([...campMeta, ...rows.map(r => r.campaign).filter(Boolean)])];
+  async function addCamp(name){ name = String(name || '').trim(); if (!name || !db) return name; if (!allCamps().includes(name)) { campMeta = [...campMeta, name]; try { await db.doc('seeding_meta/campaigns').set({list:campMeta}); } catch (e) { setState('캠페인을 저장하지 못했어요.'); } } return name; }
   const sd = {st:'all', q:'', camp:'all', pf:'all'};
 
   function setState(t){ $('sd-state').textContent = t; }
@@ -2125,17 +2133,20 @@ button.ctile{border:0;width:100%;text-align:left;cursor:zoom-in;font:inherit;col
     return {v:hasV ? v : null, l, c, n}; }
 
   function render(){
-    const camps = [...new Set(rows.map(r => r.campaign).filter(Boolean))].sort();
-    const cs = $('sd-camp'); const cv = sd.camp;
-    cs.innerHTML = '<option value="all">전체 캠페인</option>' + camps.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
-    cs.value = camps.includes(cv) ? cv : 'all'; sd.camp = cs.value;
-    const counts = ST.map((_, i) => rows.filter(r => (r.status ?? 0) === i).length);
-    $('sd-pipe').innerHTML = `<button type="button" data-sdst="all" aria-pressed="${sd.st === 'all'}">전체 <b>${rows.length}</b></button>` + ST.map((s, i) => `<button type="button" data-sdst="${i}" aria-pressed="${sd.st === String(i)}">${s} <b>${counts[i]}</b></button>`).join('');
-    const posts = rows.flatMap(r => r.posts || []);
+    const camps = allCamps();
+    if (sd.camp !== 'all' && !camps.includes(sd.camp)) sd.camp = 'all';
+    const cn = c => rows.filter(r => r.campaign === c).length;
+    $('sd-camps').innerHTML = '<span class="lab">캠페인</span>' + `<button type="button" data-sdcamp="all" aria-pressed="${sd.camp === 'all'}">전체</button>` + camps.map(c => `<button type="button" data-sdcamp="${esc(c)}" aria-pressed="${sd.camp === c}">${esc(c)} · ${cn(c)}</button>`).join('') +
+      (addingCamp ? '<input id="sd-newcamp" placeholder="새 캠페인 이름" aria-label="새 캠페인 이름"><button type="button" class="addc" data-sdcampsave>추가</button>' : '<button type="button" class="addc" data-sdcampnew>＋ 캠페인</button>');
+    if (addingCamp) setTimeout(() => $('sd-newcamp')?.focus());
+    const base = rows.filter(r => (sd.camp === 'all' || r.campaign === sd.camp) && (sd.pf === 'all' || r.pf === sd.pf));
+    const counts = ST.map((_, i) => base.filter(r => (r.status ?? 0) === i).length);
+    $('sd-pipe').innerHTML = `<button type="button" data-sdst="all" aria-pressed="${sd.st === 'all'}">전체 <b>${base.length}</b></button>` + ST.map((s, i) => `<button type="button" data-sdst="${i}" aria-pressed="${sd.st === String(i)}">${s} <b>${counts[i]}</b></button>`).join('');
+    const posts = base.flatMap(r => r.posts || []);
     let tv = 0, te = 0, measured = 0;
     for (const p of posts) { const m = mets[postKey(p.url)]; if (m) { measured++; tv += m.views || 0; te += (m.likes || 0) + (m.comments || 0); } }
     $('sd-kpis').innerHTML = [
-      ['관리 중인 인플루언서', fmt(rows.length) + '명', `진행 중 ${counts[1] + counts[2] + counts[3]}명`],
+      [sd.camp === 'all' ? '관리 중인 인플루언서' : `${sd.camp} 인플루언서`, fmt(base.length) + '명', `진행 중 ${counts[1] + counts[2] + counts[3]}명`],
       ['업로드 완료', fmt(counts[4]) + '명', `소재 ${posts.length}개`],
       ['소재 총 조회수', fmt(tv), `성과 수집된 소재 ${measured}/${posts.length}개`],
       ['소재 총 반응', fmt(te), '좋아요 + 댓글'],
@@ -2169,7 +2180,7 @@ button.ctile{border:0;width:100%;text-align:left;cursor:zoom-in;font:inherit;col
         <label>플랫폼<select name="pf">${Object.entries(PF).map(([k, v]) => `<option value="${k}"${r.pf === k ? ' selected' : ''}>${v[1]}</option>`).join('')}</select></label>
         <label>계정 (아이디 또는 프로필 링크)<input name="handle" required value="${esc(r.handle || '')}" placeholder="예: twoslashfour_jp"></label>
         <label>이름·메모용 별칭<input name="name" value="${esc(r.name || '')}"></label>
-        <label>캠페인·제품<input name="campaign" value="${esc(r.campaign || '')}" placeholder="예: 립칠러 1월 시딩" list="sd-camps"></label>
+        <label>캠페인·제품<select name="campaign" id="sd-fcamp"><option value="">선택 안 함</option>${(() => { const cs = allCamps(); if (!r.campaign && sd.camp !== 'all') r.campaign = sd.camp; return cs.map(c => `<option value="${esc(c)}"${r.campaign === c ? ' selected' : ''}>${esc(c)}</option>`).join(''); })()}<option value="__new">＋ 새 캠페인 추가…</option></select><input name="newcamp" id="sd-fnewcamp" placeholder="새 캠페인 이름" hidden></label>
         <label>진행 현황<select name="status">${ST.map((s, i) => `<option value="${i}"${(r.status ?? 0) === i ? ' selected' : ''}>${s}</option>`).join('')}</select></label>
         <label>연락일<input type="date" name="contact" value="${esc(r.contact || '')}"></label>
         <label>담당자<input name="owner" value="${esc(r.owner || '')}"></label>
@@ -2179,8 +2190,9 @@ button.ctile{border:0;width:100%;text-align:left;cursor:zoom-in;font:inherit;col
       <label>메모<textarea name="note">${esc(r.note || '')}</textarea></label>
       <p class="sub" id="sd-err" role="alert"></p>
       <div class="acts">${isNew ? '' : '<button type="button" class="gbtn danger" data-sddel style="margin-right:auto">삭제</button>'}<button type="button" class="gbtn ghost" data-sdcancel>취소</button><button type="submit" class="gbtn">저장</button></div>
-      <datalist id="sd-camps">${[...new Set(rows.map(x => x.campaign).filter(Boolean))].map(c => `<option value="${esc(c)}">`).join('')}</datalist></form>`;
+      </form>`;
     const f = $('sd-form');
+    $('sd-fcamp').addEventListener('change', e => { const n = $('sd-fnewcamp'); n.hidden = e.target.value !== '__new'; if (!n.hidden) n.focus(); });
     f.addEventListener('submit', async e => {
       e.preventDefault();
       const v = Object.fromEntries(new FormData(f));
@@ -2188,7 +2200,10 @@ button.ctile{border:0;width:100%;text-align:left;cursor:zoom-in;font:inherit;col
       const urls = String(v.posts || '').split(/\s+/).map(s => s.trim()).filter(Boolean);
       const bad = urls.filter(u => !postKey(u)); if (bad.length) { $('sd-err').textContent = `이 링크는 게시물 주소로 읽히지 않아요: ${bad[0]}`; return; }
       const old = new Map((r.posts || []).map(p => [p.url, p]));
-      const doc = {pf:v.pf, handle, name:v.name.trim(), campaign:v.campaign.trim(), status:+v.status, contact:v.contact, owner:v.owner.trim(), fee:v.fee ? +v.fee : null, note:v.note.trim(),
+      let campaign = v.campaign === '__new' ? String(v.newcamp || '').trim() : v.campaign;
+      if (v.campaign === '__new' && !campaign) { $('sd-err').textContent = '새 캠페인 이름을 입력해 주세요.'; return; }
+      if (campaign) await addCamp(campaign);
+      const doc = {pf:v.pf, handle, name:v.name.trim(), campaign, status:+v.status, contact:v.contact, owner:v.owner.trim(), fee:v.fee ? +v.fee : null, note:v.note.trim(),
         posts:urls.map(u => old.get(u) || {url:u, at:today()}), created:r.created || new Date().toISOString(), updated:new Date().toISOString()};
       if (doc.posts.length && doc.status < 4) doc.status = 4;
       try { const ref = isNew ? db.collection('seeding').doc() : db.doc('seeding/' + r.id); await ref.set(doc); dlg.close(); }
@@ -2208,6 +2223,9 @@ button.ctile{border:0;width:100%;text-align:left;cursor:zoom-in;font:inherit;col
     const d = t.dataset;
     if (d.sdadd !== undefined) { if (!db) return setState('저장 기능을 아직 불러오지 못했어요. 로그인 상태에서 다시 열어 주세요.'); openForm(null); }
     else if (d.sdst) { sd.st = d.sdst; render(); }
+    else if (d.sdcamp) { sd.camp = d.sdcamp; render(); }
+    else if (d.sdcampnew !== undefined) { if (!db) return setState('저장 기능을 아직 불러오지 못했어요.'); addingCamp = true; render(); }
+    else if (d.sdcampsave !== undefined) { const n = await addCamp($('sd-newcamp').value); addingCamp = false; if (n) sd.camp = n; render(); }
     else if (d.sdedit) openForm(rows.find(r => r.id === d.sdedit));
     else if (d.sdcancel !== undefined) $('sd-dlg').close();
     else if (d.sddel !== undefined) {
@@ -2231,10 +2249,10 @@ button.ctile{border:0;width:100%;text-align:left;cursor:zoom-in;font:inherit;col
   document.addEventListener('change', e => {
     const t = e.target; if (!t.closest || !t.closest('#tab-seeding')) return;
     if (t.dataset.sdstatus) patch(t.dataset.sdstatus, b => { b.status = +t.value; return b; });
-    else if (t.id === 'sd-camp') { sd.camp = t.value; render(); }
     else if (t.id === 'sd-pf') { sd.pf = t.value; render(); }
   });
   $('sd-q').addEventListener('input', e => { sd.q = e.target.value; render(); });
+  document.addEventListener('keydown', async e => { if (e.target.id === 'sd-newcamp') { if (e.key === 'Enter') { const n = await addCamp(e.target.value); addingCamp = false; if (n) sd.camp = n; render(); } else if (e.key === 'Escape') { addingCamp = false; render(); } } });
 
   render();
   setState('저장소에 연결하는 중이에요…');
@@ -2244,6 +2262,7 @@ button.ctile{border:0;width:100%;text-align:left;cursor:zoom-in;font:inherit;col
     if (!db) { clearTimeout(timer); setState('시딩 목록은 로그인한 상태에서만 보고 저장할 수 있어요.'); return; }
     db.collection('seeding').onSnapshot(s => { clearTimeout(timer); rows = s.docs.map(d => ({id:d.id, ...d.data()})); ready = true; setState(''); render(); },
       () => { clearTimeout(timer); setState('시딩 목록을 불러오지 못했어요.'); });
+    db.doc('seeding_meta/campaigns').onSnapshot(s => { campMeta = s.exists && Array.isArray(s.data().list) ? s.data().list.map(String) : []; render(); }, () => {});
     db.collection('seeding_metrics').onSnapshot(s => { mets = Object.fromEntries(s.docs.map(d => [d.id, d.data()])); render(); }, () => {});
   })();
 })();
