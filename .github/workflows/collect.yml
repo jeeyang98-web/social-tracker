@@ -17,6 +17,10 @@ on:
         description: '다시 모을 플랫폼 (예: x). 비우면 전부'
         required: false
         default: ''
+      x_recover:
+        description: '1이면 X는 새로 수집하지 않고 이전 실행 결과만 다시 읽음'
+        required: false
+        default: ''
 
 permissions:
   contents: write
@@ -65,6 +69,7 @@ jobs:
           YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
           BEAUTY_FORCE: ${{ github.event.inputs.multi_force }}
           MULTI_PLATFORMS: ${{ github.event.inputs.multi_platforms }}
+          X_RECOVER: ${{ github.event.inputs.x_recover }}
         run: node collector/beauty_multi.mjs
       - name: 프로필 사진 주소
         if: always()

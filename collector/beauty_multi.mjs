@@ -93,6 +93,15 @@ async function x(cfg, wk) {
   try {
     // tweet-scraper는 무료 플랜에서 예시만 줘서 결과당 과금인 twitter-scraper-lite를 쓴다. 검색어마다 따로 돌린다
     const got = [];
+    if (process.env.X_RECOVER === '1') {
+      // 크레딧이 없을 때: 이미 돌린 수집기 실행 결과(데이터셋)를 다시 읽기만 한다. 읽기는 과금되지 않는다.
+      const actor = cfg.xActor || 'apidojo~twitter-scraper-lite';
+      const h = { Authorization: `Bearer ${process.env.APIFY_TOKEN}` };
+      const runs = (await fetch(`https://api.apify.com/v2/acts/${actor}/runs?desc=1&limit=20&status=SUCCEEDED`, { headers: h }).then(r => r.json())).data.items;
+      for (const r of runs) got.push(...await fetch(`https://api.apify.com/v2/datasets/${r.defaultDatasetId}/items?clean=1`, { headers: h }).then(r => r.json()));
+      console.log(`X 기존 실행 ${runs.length}개에서 ${got.length}개 다시 읽음`);
+      terms.length = 0;
+    }
     for (const term of terms) {
       try { got.push(...(await runActor(cfg.xActor || 'apidojo~twitter-scraper-lite', { searchTerms: [term], sort: cfg.xSort || 'Top', maxItems: Math.ceil((cfg.xMax || 150) / terms.length) }))); }
       catch (e) { console.error(`X "${term}" 실패: ${e.message}`); }
