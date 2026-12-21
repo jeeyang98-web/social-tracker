@@ -765,7 +765,7 @@ button.ctile{border:0;width:100%;text-align:left;cursor:zoom-in;font:inherit;col
     <section class="box" aria-labelledby="h-seed">
       <div class="row-head" style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap">
         <div><h2 id="h-seed">시딩 관리</h2><p class="sub">연락 중인 인플루언서와 진행 현황, 업로드된 소재의 성과를 한 곳에서 봐요. 소재 링크를 넣어두면 성과는 매일 자동으로 수집돼요.</p></div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="gbtn ghost" data-sdexport>엑셀로 내보내기</button><button type="button" class="gbtn ghost" data-sdimport>엑셀 일괄 등록</button><button type="button" class="gbtn" data-sdadd>＋ 인플루언서 추가</button></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="gbtn ghost" data-sdimport>엑셀 일괄 등록</button><button type="button" class="gbtn" data-sdadd>＋ 인플루언서 추가</button></div>
       </div>
       <p class="sub" id="sd-state" role="status"></p>
       <div class="kpis" id="sd-kpis"></div>
@@ -2208,7 +2208,7 @@ button.ctile{border:0;width:100%;text-align:left;cursor:zoom-in;font:inherit;col
     if (sd.camp !== 'all' && !camps.includes(sd.camp)) sd.camp = 'all';
     const cn = c => rows.filter(r => r.campaign === c).length;
     $('sd-camps').innerHTML = '<span class="lab">캠페인</span>' + `<button type="button" data-sdcamp="all" aria-pressed="${sd.camp === 'all'}">전체</button>` + camps.map(c => `<button type="button" data-sdcamp="${esc(c)}" aria-pressed="${sd.camp === c}">${esc(c)} · ${cn(c)}</button>`).join('') +
-      (addingCamp ? '<input id="sd-newcamp" placeholder="새 캠페인 이름" aria-label="새 캠페인 이름"><button type="button" class="addc" data-sdcampsave>추가</button>' : '<button type="button" class="addc" data-sdcampnew>＋ 캠페인</button>') + (camps.length ? '<button type="button" class="addc" data-sdcampedit>편집</button>' : '');
+      (addingCamp ? '<input id="sd-newcamp" placeholder="새 캠페인 이름" aria-label="새 캠페인 이름"><button type="button" class="addc" data-sdcampsave>추가</button>' : '<button type="button" class="addc" data-sdcampnew>＋ 캠페인</button>') + (camps.length ? '<button type="button" class="addc" data-sdcampedit>편집</button>' : '') + '<button type="button" class="addc" data-sdexport>엑셀로 내보내기</button>';
     if (addingCamp) setTimeout(() => $('sd-newcamp')?.focus());
     const base = rows.filter(r => (sd.camp === 'all' || r.campaign === sd.camp) && (sd.pf === 'all' || r.pf === sd.pf));
     const counts = ST.map((_, i) => base.filter(r => (r.status ?? 0) === i).length);
