@@ -765,7 +765,7 @@ button.ctile{border:0;width:100%;text-align:left;cursor:zoom-in;font:inherit;col
     <section class="box" aria-labelledby="h-seed">
       <div class="row-head" style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap">
         <div><h2 id="h-seed">시딩 관리</h2><p class="sub">연락 중인 인플루언서와 진행 현황, 업로드된 소재의 성과를 한 곳에서 봐요. 소재 링크를 넣어두면 성과는 매일 자동으로 수집돼요.</p></div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="gbtn ghost" data-sdimport>엑셀 일괄 등록</button><button type="button" class="gbtn" data-sdadd>＋ 인플루언서 추가</button></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="gbtn ghost" data-sdexport>엑셀로 내보내기</button><button type="button" class="gbtn ghost" data-sdimport>엑셀 일괄 등록</button><button type="button" class="gbtn" data-sdadd>＋ 인플루언서 추가</button></div>
       </div>
       <p class="sub" id="sd-state" role="status"></p>
       <div class="kpis" id="sd-kpis"></div>
@@ -2192,7 +2192,7 @@ button.ctile{border:0;width:100%;text-align:left;cursor:zoom-in;font:inherit;col
   const cleanHandle = h => String(h || '').trim().replace(/^https?:\/\/[^/]+\/@?/, '').replace(/^@/, '').replace(/[/?#].*$/, '');
   const today = () => { const d = new Date(Date.now() + 9 * 3600e3); return d.toISOString().slice(0, 10); };
 
-  let db = null, rows = [], mets = {}, ready = false, campMeta = [], campVer = false, addingCamp = false;
+  let shown = [], db = null, rows = [], mets = {}, ready = false, campMeta = [], campVer = false, addingCamp = false;
   const allCamps = () => [...new Set([...campMeta, ...rows.map(r => r.campaign).filter(Boolean)])];
   async function addCamp(name){ name = String(name || '').trim(); if (!name || !db) return name; if (!allCamps().includes(name)) { campMeta = [...campMeta, name]; try { await db.doc('seeding_meta/campaigns').set({list:campMeta}); } catch (e) { setState('캠페인을 저장하지 못했어요.'); } } return name; }
   const sd = {st:'all', q:'', camp:'all', pf:'all'};
@@ -2226,6 +2226,7 @@ button.ctile{border:0;width:100%;text-align:left;cursor:zoom-in;font:inherit;col
     const list = rows.filter(r => (sd.st === 'all' || String(r.status ?? 0) === sd.st) && (sd.camp === 'all' || r.campaign === sd.camp) && (sd.pf === 'all' || r.pf === sd.pf) &&
       (!q || [r.handle, r.name, r.campaign, r.note, r.owner].join(' ').toLowerCase().includes(q)))
       .sort((a, b) => (b.updated || '').localeCompare(a.updated || ''));
+    shown = list;
     const head = '<thead><tr><th>계정</th><th>캠페인·제품</th><th>진행 현황</th><th>연락일</th><th>담당</th><th class="num">비용</th><th>소재 · 성과</th><th class="num">조회 수</th><th class="num">좋아요</th><th class="num">댓글</th><th>메모</th><th></th></tr></thead>';
     if (!ready) { $('sd-table').innerHTML = head + '<tbody><tr><td colspan="12" class="empty">불러오는 중이에요…</td></tr></tbody>'; return; }
     if (!list.length) { $('sd-table').innerHTML = head + `<tbody><tr><td colspan="12" class="empty">${rows.length ? '조건에 맞는 인플루언서가 없어요.' : '아직 등록된 인플루언서가 없어요. 오른쪽 위 ＋ 인플루언서 추가로 시작해 보세요.'}</td></tr></tbody>`; return; }
@@ -2277,7 +2278,7 @@ button.ctile{border:0;width:100%;text-align:left;cursor:zoom-in;font:inherit;col
   function openImport(){
     const dlg = $('sd-dlg'); dlg.dataset.id = '';
     dlg.innerHTML = `<form method="dialog" id="sd-xform"><h2 style="margin:0">엑셀로 일괄 등록</h2>
-      <p class="sub">양식의 첫 줄 항목(${XCOLS.join(', ')})대로 채운 엑셀이나 CSV를 올리면 한 번에 등록돼요. 이미 있는 계정은 새 정보로 고치고 소재 링크는 더해요.</p>
+      <p class="sub">양식의 첫 줄 항목(${XCOLS.join(', ')})대로 채운 엑셀이나 CSV를 올리면 한 번에 등록돼요. 같은 캠페인에 이미 있는 계정은 새 정보로 고치고 소재 링크는 더해요. 다른 캠페인의 같은 계정은 따로 등록돼요.</p>
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button type="button" class="gbtn ghost" data-sdxtpl>양식 내려받기</button><input type="file" id="sd-xfile" accept=".xlsx,.xls,.csv" aria-label="엑셀 파일 고르기"></div>
       <div id="sd-xprev"></div><p class="sub" id="sd-xerr" role="alert"></p>
       <div class="acts"><button type="button" class="gbtn ghost" data-sdcancel>닫기</button><button type="submit" class="gbtn" id="sd-xgo" disabled>등록하기</button></div></form>`;
@@ -2296,9 +2297,9 @@ button.ctile{border:0;width:100%;text-align:left;cursor:zoom-in;font:inherit;col
         const aoa = X.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], {header:1, raw:true, defval:''});
         const r = parseRows(aoa); if (r.err) { $('sd-xerr').textContent = r.err; return; }
         parsed = r.rows; const ok = parsed.filter(x => !x.errs.length);
-        const exist = new Set(rows.map(x => x.pf + ':' + x.handle));
+        const exist = new Set(rows.map(x => x.pf + ':' + x.handle + '|' + (x.campaign || '')));
         $('sd-xprev').innerHTML = `<p class="sub"><b>${ok.length}명</b> 등록할 수 있어요${parsed.length - ok.length ? `, <b style="color:var(--bad)">${parsed.length - ok.length}줄</b>은 확인이 필요해서 빠져요` : ''}.</p>
-          <div class="box scroll" style="padding:0;max-height:260px"><table><thead><tr><th>줄</th><th>계정</th><th>플랫폼</th><th>캠페인</th><th>진행 현황</th><th>소재</th><th>결과</th></tr></thead><tbody>${parsed.map(x => `<tr><td>${x.line}</td><td>${esc(x.doc.handle || '-')}</td><td>${esc((PF[x.doc.pf] || ['', '-'])[1])}</td><td>${esc(x.doc.campaign || '-')}</td><td>${ST[x.doc.status]}</td><td>${x.doc.urls.length}</td><td>${x.errs.length ? `<span style="color:var(--bad)">${esc(x.errs.join(', '))}</span>` : exist.has(x.doc.pf + ':' + x.doc.handle) ? '기존 계정 갱신' : '새로 등록'}</td></tr>`).join('')}</tbody></table></div>`;
+          <div class="box scroll" style="padding:0;max-height:260px"><table><thead><tr><th>줄</th><th>계정</th><th>플랫폼</th><th>캠페인</th><th>진행 현황</th><th>소재</th><th>결과</th></tr></thead><tbody>${parsed.map(x => `<tr><td>${x.line}</td><td>${esc(x.doc.handle || '-')}</td><td>${esc((PF[x.doc.pf] || ['', '-'])[1])}</td><td>${esc(x.doc.campaign || '-')}</td><td>${ST[x.doc.status]}</td><td>${x.doc.urls.length}</td><td>${x.errs.length ? `<span style="color:var(--bad)">${esc(x.errs.join(', '))}</span>` : exist.has(x.doc.pf + ':' + x.doc.handle + '|' + (x.doc.campaign || '')) ? '기존 계정 갱신' : '새로 등록'}</td></tr>`).join('')}</tbody></table></div>`;
         $('sd-xgo').disabled = !ok.length; $('sd-xgo').textContent = `${ok.length}명 등록하기`;
       } catch (err) { $('sd-xerr').textContent = '파일을 읽지 못했어요. 엑셀(.xlsx)이나 CSV 파일인지 확인해 주세요.'; }
     });
@@ -2306,19 +2307,43 @@ button.ctile{border:0;width:100%;text-align:left;cursor:zoom-in;font:inherit;col
       e.preventDefault(); const go = $('sd-xgo'); go.disabled = true;
       const ok = parsed.filter(x => !x.errs.length); let done = 0, fail = 0;
       for (const c of new Set(ok.map(x => x.doc.campaign).filter(Boolean))) await addCamp(c);
-      for (const x of ok) {
-        go.textContent = `등록 중… ${done + fail + 1}/${ok.length}`;
-        const now = new Date().toISOString(), d = x.doc, old = rows.find(r => r.pf === d.pf && r.handle === d.handle);
+      // 같은 계정이라도 캠페인이 다르면 따로 둔다. 한 파일 안의 같은 계정·캠페인 줄은 하나로 합친다.
+      const keyOf = d => d.pf + ':' + d.handle + '|' + (d.campaign || '');
+      const merged = new Map(); for (const x of ok) { const k = keyOf(x.doc), m = merged.get(k); if (m) m.urls = [...new Set([...m.urls, ...x.doc.urls])]; else merged.set(k, {...x.doc, urls:[...x.doc.urls]}); }
+      const q = [...merged.values()], total = q.length;
+      await Promise.all(Array.from({length:Math.min(8, total)}, async () => { for (let d; (d = q.shift());) {
+        const now = new Date().toISOString(), old = rows.find(r => keyOf(r) === keyOf(d));
         const posts = [...(old?.posts || [])]; for (const u of d.urls) if (!posts.some(p => p.url === u)) posts.push({url:u, at:today()});
         const {urls, ...body} = d;
         const doc = old ? {...(({id, ...o}) => o)(old), ...Object.fromEntries(Object.entries(body).filter(([k, v]) => v !== '' && v != null)), posts, updated:now} : {...body, posts, created:now, updated:now};
         if (posts.length && (doc.status ?? 0) < 4) doc.status = 4;
         try { await (old ? db.doc('seeding/' + old.id) : db.collection('seeding').doc()).set(doc); done++; } catch (err) { fail++; }
-      }
+        go.textContent = `등록 중… ${done + fail}/${total}`;
+      } }));
       $('sd-xerr').textContent = fail ? `${done}명 등록, ${fail}명은 저장하지 못했어요.` : '';
       if (!fail) $('sd-dlg').close(); else go.textContent = '닫기';
     });
     dlg.showModal();
+  }
+  async function saveXlsx(X, wb, filename){
+    const data = X.write(wb, {bookType:'xlsx', type:'array'}); const blob = new Blob([data], {type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+    let dl = null; try { dl = await window.claude?.use?.('downloads'); } catch (e) {}
+    try { if (dl) { await dl.save({filename, data:blob}); return; } } catch (e) { if (e && e.code !== 'unavailable') return; }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  }
+  // 지금 표에 보이는 목록(필터 그대로)을 엑셀로. 앞 열은 일괄 등록 양식과 같아서 고쳐서 다시 올릴 수 있다.
+  async function exportList(){
+    if (!shown.length) return setState('내보낼 인플루언서가 없어요.');
+    let X; try { X = await loadXlsx(); } catch (e) { return setState('엑셀을 만들지 못했어요. 인터넷 연결을 확인해 주세요.'); }
+    const head = [...XCOLS, '조회 수', '좋아요', '댓글', '성과 수집 소재 수'];
+    const body = shown.map(r => { const t = totals(r);
+      return [(PF[r.pf] || PF.instagram)[1], r.handle || '', r.campaign || '', ST[r.status ?? 0] || '', r.contact || '', r.owner || '', r.fee ?? '', (r.posts || []).map(p => p.url).join('\n'), r.note || '',
+        t.v ?? '', t.n ? t.l : '', t.n ? t.c : '', t.n]; });
+    const ws = X.utils.aoa_to_sheet([head, ...body]);
+    ws['!cols'] = head.map(c => ({wch:c === '소재 링크' ? 50 : c === '메모' ? 30 : c === '캠페인·제품' ? 28 : 14}));
+    const wb = X.utils.book_new(); X.utils.book_append_sheet(wb, ws, '시딩');
+    const tag = sd.camp !== 'all' ? '_' + sd.camp.replace(/[\\/:*?"<>|\[\]]/g, '').slice(0, 40) : '';
+    await saveXlsx(X, wb, `시딩목록${tag}_${today()}.xlsx`);
   }
   async function downloadTemplate(){
     let X; try { X = await loadXlsx(); } catch (e) { return setState('양식을 만들지 못했어요. 인터넷 연결을 확인해 주세요.'); }
@@ -2327,10 +2352,7 @@ button.ctile{border:0;width:100%;text-align:left;cursor:zoom-in;font:inherit;col
     const wb = X.utils.book_new(); X.utils.book_append_sheet(wb, ws, '시딩');
     const info = X.utils.aoa_to_sheet([['항목', '쓰는 법'], ['플랫폼', '인스타그램 / 유튜브 / 틱톡 / X'], ['계정', '아이디나 프로필 링크'], ['진행 현황', ST.join(' / ')], ['연락일', '2026-12-21 처럼'], ['비용', '숫자만 (원)'], ['소재 링크', '게시물 링크. 여러 개면 줄바꿈이나 쉼표로 구분']]);
     info['!cols'] = [{wch:12}, {wch:60}]; X.utils.book_append_sheet(wb, info, '작성 방법');
-    const data = X.write(wb, {bookType:'xlsx', type:'array'}); const blob = new Blob([data], {type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
-    let dl = null; try { dl = await window.claude?.use?.('downloads'); } catch (e) {}
-    try { if (dl) { await dl.save({filename:'시딩_일괄등록_양식.xlsx', data:blob}); return; } } catch (e) { if (e && e.code !== 'unavailable') return; }
-    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = '시딩_일괄등록_양식.xlsx'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+    await saveXlsx(X, wb, '시딩_일괄등록_양식.xlsx');
   }
 
   function openCampEdit(){
@@ -2482,6 +2504,7 @@ button.ctile{border:0;width:100%;text-align:left;cursor:zoom-in;font:inherit;col
     else if (d.sdtm) { $('sd-dlg')._trendDraw(d.sdtm); }
     else if (d.sdimport !== undefined) { if (!db) return setState('저장 기능을 아직 불러오지 못했어요. 로그인 상태에서 다시 열어 주세요.'); openImport(); }
     else if (d.sdxtpl !== undefined) downloadTemplate();
+    else if (d.sdexport !== undefined) { t.disabled = true; try { await exportList(); } finally { t.disabled = false; } }
     else if (d.sdadd !== undefined) { if (!db) return setState('저장 기능을 아직 불러오지 못했어요. 로그인 상태에서 다시 열어 주세요.'); openForm(null); }
     else if (d.sdst) { sd.st = d.sdst; render(); }
     else if (d.sdcamp) { sd.camp = d.sdcamp; render(); }
