@@ -12,11 +12,13 @@ async function main() {
   if (!process.env.APIFY_TOKEN) { console.log('APIFY_TOKEN 이 없어 프로필 사진 수집을 건너뜁니다.'); return; }
   const collab = (await readJson('config/collab_posts.json', [])).filter(p => p.platform === 'instagram' && p.account).map(p => p.account);
   const beauty = await readJson('docs/data/beauty_content.json', { weeks: [] });
-  const owners = beauty.weeks.flatMap(w => w.items.filter(x => x.cat !== '기타').map(x => x.owner)).filter(Boolean);
+  const owners = beauty.weeks.flatMap(w => w.items.filter(x => x.cat !== '기타' && (x.platform || 'instagram') === 'instagram').map(x => x.owner)).filter(Boolean);
+  // 유튜브·틱톡·X 계정 사진은 수집 때 받은 주소를 그대로 쓴다
+  const other = Object.fromEntries(Object.entries(beauty.pics || {}).filter(([u, v]) => v && !existsSync(`docs/data/avatars/${u}.jpg`)));
   const want = [...new Set([...collab, ...owners])].filter(u => !existsSync(`docs/data/avatars/${u}.jpg`)).slice(0, MAX);
-  if (!want.length) { console.log('새로 받을 프로필 사진이 없어요.'); await writeFile('docs/data/avatar_urls.json', '{}\n'); return; }
+  if (!want.length) { console.log('새로 받을 인스타 프로필 사진이 없어요.'); await writeFile('docs/data/avatar_urls.json', JSON.stringify(other, null, 1) + '\n'); return; }
   const det = await runActor('apify~instagram-scraper', { directUrls: want.map(u => `https://www.instagram.com/${u}/`), resultsType: 'details', resultsLimit: 1 });
-  const urls = {};
+  const urls = { ...other };
   for (const d of det) if (d.username && (d.profilePicUrlHD || d.profilePicUrl)) urls[d.username] = d.profilePicUrlHD || d.profilePicUrl;
   // 팔로워 수도 같이 받으므로 뷰티 콘텐츠 쪽 팔로워 표를 채운다
   beauty.followers ??= {};

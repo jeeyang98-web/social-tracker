@@ -9,6 +9,10 @@ on:
         description: '뷰티 콘텐츠를 지금 다시 모으기 (1)'
         required: false
         default: ''
+      multi_force:
+        description: '유튜브·틱톡·X 뷰티 콘텐츠를 지금 다시 모으기 (1)'
+        required: false
+        default: ''
 
 permissions:
   contents: write
@@ -50,6 +54,13 @@ jobs:
           APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
           BEAUTY_FORCE: ${{ github.event.inputs.beauty_force }}
         run: node collector/beauty.mjs
+      - name: 유튜브·틱톡·X 뷰티 콘텐츠 (월요일)
+        if: always()
+        env:
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+          BEAUTY_FORCE: ${{ github.event.inputs.multi_force }}
+        run: node collector/beauty_multi.mjs
       - name: 프로필 사진 주소
         if: always()
         env:

@@ -36,7 +36,7 @@ const SUBRULES = [
 ];
 const AD = /#(pr|ad|広告|提供|協賛|プロモーション|タイアップ|광고|협찬|유료광고|sponsored)\b|#pr[^a-z]|提供[:：]|【pr】|\[pr\]|paid partnership/i;
 
-function lastWeekKst(now = new Date()) {
+export function lastWeekKst(now = new Date()) {
   const kst = new Date(now.getTime() + 9 * 3600e3);
   const today = Date.UTC(kst.getUTCFullYear(), kst.getUTCMonth(), kst.getUTCDate());
   const dow = (kst.getUTCDay() + 6) % 7;            // 월=0
@@ -117,6 +117,7 @@ async function main() {
     return {
       id: m.shortCode, url: m.url || `https://www.instagram.com/p/${m.shortCode}/`, date: m.timestamp,
       img: m.displayUrl || m.images?.[0] || null,
+      platform: 'instagram', ctype: (m.type === 'Video' || m.productType === 'clips') ? 'ig_reels' : 'ig_feed',
       owner: m.ownerUsername || '', ownerName: m.ownerFullName || '', withUs: collabSet.has(String(m.ownerUsername || '').toLowerCase()), reels, views, likes, comments,
       caption: Array.from(String(m.caption || '').replace(/\s+/g, ' ').trim()).slice(0, 300).join(''),
       tags: [...tags], ...classify(m.caption, m.hashtags, cfg),
