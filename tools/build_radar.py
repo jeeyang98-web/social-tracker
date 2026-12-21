@@ -65,6 +65,9 @@ s = re.sub(r'<script type="application/json" id="beauty-data">.*?</script>\n?', 
 if bd:
     s = s.replace('<script type="application/json" id="collab-data">', f'<script type="application/json" id="beauty-data">{js(bd)}</script>\n<script type="application/json" id="collab-data">', 1)
 s = re.sub(r'<script type="application/json" id="avatar-data">.*?</script>\n?', '', s, flags=re.S)
+import base64, os
+if os.path.exists('config/seeding_template.xlsx'):
+    s = s.replace('<script type="application/json" id="collab-data">', '<script type="text/plain" id="seed-tpl">' + base64.b64encode(open('config/seeding_template.xlsx','rb').read()).decode() + '</script>\n<script type="application/json" id="collab-data">', 1)
 s = s.replace('<script type="application/json" id="collab-data">', f'<script type="application/json" id="avatar-data">{js(avatars)}</script>\n<script type="application/json" id="collab-data">', 1)
 s = re.sub('[\ud800-\udfff\ufffd]', '', s)
 open('docs/radar.html', 'w', encoding='utf-8').write(s)

@@ -2259,6 +2259,7 @@ button.ctile{border:0;width:100%;text-align:left;cursor:zoom-in;font:inherit;col
     aoa.slice(1).forEach((row, n) => {
       const g = c => at[c] < 0 ? '' : row[at[c]];
       const raw = String(g('계정') ?? '').trim(); if (!raw && !String(g('소재 링크') ?? '').trim()) return;
+      if (raw === '아이디나 프로필 링크' || / \/ /.test(String(g('플랫폼') ?? '')) || /^여기는 예시 줄/.test(String(g('메모') ?? '').trim())) return; // 양식의 안내 줄·예시 줄
       const errs = [];
       const handle = cleanHandle(raw); if (!handle) errs.push('계정 없음');
       let pf = PFNAME[String(g('플랫폼') ?? '').trim().toLowerCase()] || PFNAME[String(g('플랫폼') ?? '').trim()];
@@ -2324,7 +2325,7 @@ button.ctile{border:0;width:100%;text-align:left;cursor:zoom-in;font:inherit;col
     dlg.showModal();
   }
   async function saveXlsx(X, wb, filename){
-    const data = X.write(wb, {bookType:'xlsx', type:'array'}); const blob = new Blob([data], {type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+    const blob = wb instanceof Blob ? wb : new Blob([X.write(wb, {bookType:'xlsx', type:'array'})], {type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
     let dl = null; try { dl = await window.claude?.use?.('downloads'); } catch (e) {}
     try { if (dl) { await dl.save({filename, data:blob}); return; } } catch (e) { if (e && e.code !== 'unavailable') return; }
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
@@ -2344,6 +2345,10 @@ button.ctile{border:0;width:100%;text-align:left;cursor:zoom-in;font:inherit;col
     await saveXlsx(X, wb, `시딩목록${tag}_${today()}.xlsx`);
   }
   async function downloadTemplate(){
+    // 팀이 정한 양식 파일(config/seeding_template.xlsx)을 그대로 내려준다
+    const b64 = document.getElementById('seed-tpl')?.textContent.trim();
+    if (b64) { const bin = atob(b64), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+      return saveXlsx(null, new Blob([u8], {type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}), '시딩_일괄등록_양식.xlsx'); }
     let X; try { X = await loadXlsx(); } catch (e) { return setState('양식을 만들지 못했어요. 인터넷 연결을 확인해 주세요.'); }
     const ws = X.utils.aoa_to_sheet([XCOLS, ['인스타그램', 'twoslashfour_jp', '립칠러 1월 시딩', '연락 중', today(), '담당자 이름', 300000, '', '여기는 예시 줄이에요. 지우고 쓰세요.']]);
     ws['!cols'] = XCOLS.map(c => ({wch:c === '소재 링크' ? 46 : c === '메모' ? 30 : 16}));
