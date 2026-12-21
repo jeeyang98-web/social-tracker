@@ -306,7 +306,7 @@ a{color:var(--accent);font-weight:600}
 .rkchg.up{color:var(--good)}.rkchg.down{color:var(--bad)}.rkchg.same{color:var(--faint)}
 .rkchg.new{color:var(--on-lime);background:linear-gradient(120deg,var(--lime),var(--neon));border-radius:4px;padding:0 5px}
 .acc{display:flex;align-items:center;gap:10px;min-width:220px}
-.acclink{color:inherit;text-decoration:none;min-width:0}.acclink:hover b{text-decoration:underline}
+.acclink,.hlink{color:inherit;text-decoration:none;min-width:0}.hlink:hover{text-decoration:underline}.acclink:hover b{text-decoration:underline}
 .acc .avatar{width:34px;height:34px;font-size:13px}
 .acc .avatar .pf{width:15px;height:15px;font-size:6.5px;right:-3px;bottom:-3px}
 .acc b{display:block}
@@ -1112,6 +1112,10 @@ button.ctile{border:0;width:100%;text-align:left;cursor:zoom-in;font:inherit;col
       msg.textContent = '';
     } catch (e) { msg.textContent = e && e.code === 'not_granted' ? '번역을 허용하지 않아서 원문으로 보여줘요.' : '번역을 못 했어요. 잠시 뒤 다시 눌러 주세요.'; if (e && e.code === 'not_granted') { trOn = false; document.querySelectorAll('[data-crtr]').forEach(b => b.hidden = true); rerender(); } }
   }
+  // 계정 이름을 그 계정 프로필 링크로 감싼다
+  function plink(pf, h, inner){ pf = pf || 'instagram'; h = String(h || ''); if (!h || h === '알 수 없음') return inner;
+    const u = pf === 'instagram' ? `https://www.instagram.com/${encodeURIComponent(h)}/` : pf === 'tiktok' ? `https://www.tiktok.com/@${encodeURIComponent(h)}` : pf === 'x' ? `https://x.com/${encodeURIComponent(h)}` : `https://www.youtube.com/@${encodeURIComponent(h.replace(/^@/, ''))}`;
+    return `<a class="hlink" href="${esc(u)}" target="_blank" rel="noopener" title="${esc(h)} 계정 열기">${inner}</a>`; }
   function renderFeed(all, mustInclude){
     let ps = posts.filter(p => state.on.has(p.brand) && inRange(p));
     ps.sort((p,q) => state.sort === 'mult' ? q.mult - p.mult : q.views - p.views);
@@ -1128,7 +1132,7 @@ button.ctile{border:0;width:100%;text-align:left;cursor:zoom-in;font:inherit;col
         <div class="thumb ${p.plat}"${p.thumb ? ` style="background:url(${p.thumb}) center/cover"` : ''}><span class="rank">${i+1}</span><span class="plat">${plat(p.plat).name}</span></div>
         <div style="min-width:0">
           <p class="ptitle">${(t => p.url ? `<a href="${esc(p.url)}" target="_blank" rel="noopener">${esc(t)}</a>` : esc(t))(p.id && trOn && p.lang !== 'ko' && TR[p.id] ? [...TR[p.id]].slice(0, 70).join('') : p.title)}</p>
-          <div class="pmeta"><span>@${esc(p.creator.handle)}</span><span>팔로워 ${fmtN(p.creator.followers)}</span><span>${dayKey(p.date)}</span></div>
+          <div class="pmeta"><span>${plink(p.plat, p.creator.handle, '@' + esc(p.creator.handle))}</span><span>팔로워 ${fmtN(p.creator.followers)}</span><span>${dayKey(p.date)}</span></div>
           <div class="tags"><span class="tag b" style="background:var(--${b.id})">${b.name}</span><span class="tag">${f.name}</span><span class="tag">${esc(p.product)}</span></div>
         </div>
         <div class="pstats"><span class="mult ${cls}" title="평소 대비">×${p.mult.toFixed(1)}</span><b>${p.feed ? '반응 ' + fmtN(p.views) : fmtN(p.views) + '회'}</b><small>참여율 ${p.er.toFixed(1)}%</small></div>
@@ -1172,7 +1176,7 @@ button.ctile{border:0;width:100%;text-align:left;cursor:zoom-in;font:inherit;col
     document.getElementById('creators').innerHTML = rows.length ?
       `<thead><tr><th>크리에이터</th><th class="num">팔로워</th><th>언급한 경쟁사</th><th class="num">게시물</th><th class="num">최고 평소 대비</th><th class="num">최근 게시</th><th>우리와</th></tr></thead><tbody>` +
       rows.map(r => `<tr>
-        <td><span class="bname"><span class="pf ${r.c.plat}">${plat(r.c.plat).ab}</span>@${esc(r.c.handle)}</span></td>
+        <td>${plink(r.c.plat, r.c.handle, `<span class="bname"><span class="pf ${r.c.plat}">${plat(r.c.plat).ab}</span>@${esc(r.c.handle)}</span>`)}</td>
         <td class="num">${fmtN(r.c.followers)}</td>
         <td><div class="bchips">${[...r.brands].map(id => `<span class="tag b" style="background:var(--${id})">${brand(id).name}</span>`).join('')}</div></td>
         <td class="num">${r.n}개</td>
@@ -1327,7 +1331,7 @@ button.ctile{border:0;width:100%;text-align:left;cursor:zoom-in;font:inherit;col
     return `<div class="detail" id="detail">
       <div class="ihead">
         <div class="avatar" style="background:${avBg(c)}">${avTxt(c)}</div>
-        <div class="iname"><b>@${esc(c.handle)}</b><span>${esc(c.persona)} · ${ctryName(c)}${c.real ? '' : ' · ' + c.age} · ${c.lang.join(', ')}</span></div>
+        <div class="iname"><b>${c.real ? plink(c.plat, c.handle, '@' + esc(c.handle)) : '@' + esc(c.handle)}</b><span>${esc(c.persona)} · ${ctryName(c)}${c.real ? '' : ' · ' + c.age} · ${c.lang.join(', ')}</span></div>
         <button type="button" class="save" data-save="${esc(c.handle)}" aria-pressed="${saved.has(c.handle)}">${saved.has(c.handle) ? '북마크됨' : '북마크'}</button>
         <button type="button" class="icon-x linkbtn" data-act="close" aria-label="닫기">닫기</button>
       </div>
@@ -1391,7 +1395,7 @@ button.ctile{border:0;width:100%;text-align:left;cursor:zoom-in;font:inherit;col
     const list = creators.filter(c => saved.has(c.handle));
     document.getElementById('board').innerHTML = list.length ? list.map(c => `<div class="board-item">
       <div class="avatar" style="background:${avBg(c)};width:32px;height:32px;font-size:12px">${avTxt(c)}</div>
-      <div class="grow"><b>@${esc(c.handle)}</b><div class="pmeta"><span>${esc(c.persona)}</span><span>팔로워 ${fmtN(c.followers)}</span><span>평균 ${fmtN(c.avg)}회</span><span>참여율 ${c.er.toFixed(1)}%</span></div></div>
+      <div class="grow"><b>${c.real ? plink(c.plat, c.handle, '@' + esc(c.handle)) : '@' + esc(c.handle)}</b><div class="pmeta"><span>${esc(c.persona)}</span><span>팔로워 ${fmtN(c.followers)}</span><span>평균 ${fmtN(c.avg)}회</span><span>참여율 ${c.er.toFixed(1)}%</span></div></div>
       <button type="button" class="save" data-save="${esc(c.handle)}" aria-pressed="true">빼기</button></div>`).join('')
       : '<p class="empty">아직 북마크한 인플루언서가 없어요. 인플루언서 찾기에서 카드의 북마크를 눌러보세요.</p>';
   }
@@ -1895,7 +1899,7 @@ button.ctile{border:0;width:100%;text-align:left;cursor:zoom-in;font:inherit;col
     dlg.innerHTML = `<div class="pv">
       <div class="pv-media" style="background:${x.bg}">${x.thumb ? '' : `<span>${esc([...x.caption].slice(0, 80).join(''))}</span>`}<em>${(CTYPES.find(c => c[0] === x.ctype) || ['', x.reels ? '릴스' : '피드'])[1]}</em></div>
       <div class="pv-body">
-        <div class="pv-head"><div class="acc">${avatarHtml(x.creator, x.platform || 'instagram')}<span><b>@${esc(x.creator.handle)}</b><small>${esc(x.creator.persona)}${fol ? ' · 팔로워 ' + fmtN(fol) : ''}</small></span></div>
+        <div class="pv-head"><div class="acc">${avatarHtml(x.creator, x.platform || 'instagram')}<span><b>${plink(x.platform, x.creator.handle, '@' + esc(x.creator.handle))}</b><small>${esc(x.creator.persona)}${fol ? ' · 팔로워 ' + fmtN(fol) : ''}</small></span></div>
           <button type="button" class="gbtn ghost" data-prevclose aria-label="닫기">✕</button></div>
         <div class="tags"><span class="ctag cat">${esc(x.cat)}</span><span class="ctag">${esc(x.sub)}</span>${x.ad ? '<span class="ctag ad">광고/협찬</span>' : ''}${x.brands.map(b => `<span class="ctag">${esc(b)}</span>`).join('')}${x.rets.map(r => `<span class="ctag">${esc(r)}</span>`).join('')}</div>
         <div class="pv-stats">${x.views != null ? `<div><small>조회</small><b>${fmtC(x.views)}</b></div>` : ''}<div><small>좋아요</small><b>${fmtC(x.likes)}</b></div><div><small>댓글</small><b>${fmtC(x.comments)}</b></div><div><small>ER</small><b>${er == null ? '-' : er.toFixed(2) + '%'}</b></div></div>
@@ -1924,7 +1928,7 @@ button.ctile{border:0;width:100%;text-align:left;cursor:zoom-in;font:inherit;col
     if (!list.length) { out.innerHTML = `<p class="empty">${crs.main === 'beauty' ? '조건에 맞는 콘텐츠가 없어요.' : '지금은 뷰티 대분류만 수집해요.'}</p>`; return; }
     if (crs.view === 'card') {
       out.innerHTML = '<div class="cgrid">' + list.map((x,i) => `<article class="ccard"><button type="button" class="ctile${x.thumb ? ' has-img' : ''}" data-crprev="${esc(x.id)}" style="background:${x.bg}" aria-label="콘텐츠 미리보기"><b>${i + 1}</b><span>${esc(capOf(x))}</span></button><div class="cbody">
-        <div class="pmeta"><span>@${esc(x.creator.handle)}</span><span>${ymd(x.date)}${x.url ? ` · <a href="${esc(x.url)}" target="_blank" rel="noopener">원본</a>` : ''}</span></div>
+        <div class="pmeta"><span>${plink(x.platform, x.creator.handle, '@' + esc(x.creator.handle))}</span><span>${ymd(x.date)}${x.url ? ` · <a href="${esc(x.url)}" target="_blank" rel="noopener">원본</a>` : ''}</span></div>
         <div class="tags"><span class="ctag cat">${esc(x.cat)}</span><span class="ctag">${esc(x.sub)}</span>${x.ad ? '<span class="ctag ad">광고/협찬</span>' : ''}</div>
         <div class="irow"><b>${mName} ${fmtN(x.score)}</b><span>♥ ${fmtN(x.likes)} · 💬 ${fmtN(x.comments)}</span></div>
         <button type="button" class="rkadd" data-cradd="${esc(x.creator.handle)}" aria-label="@${esc(x.creator.handle)} 그룹에 저장" title="그룹에 저장">＋</button></div></article>`).join('') + '</div>';
