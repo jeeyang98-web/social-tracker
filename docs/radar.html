@@ -465,7 +465,7 @@ button.ctile{border:0;width:100%;text-align:left;cursor:zoom-in;font:inherit;col
     <div class="scroll"><table id="creators"></table></div>
   </section>
 
-  <p class="note">이 화면의 브랜드, 크리에이터, 숫자는 모두 화면 확인용 예시예요. 경쟁사 이름을 정하면 유튜브부터 실제 수집 데이터로 바꿔요.</p>
+  <p class="note" id="radar-note">이 화면의 브랜드, 크리에이터, 숫자는 모두 화면 확인용 예시예요. 경쟁사 이름을 정하면 유튜브부터 실제 수집 데이터로 바꿔요.</p>
   </div>
 
   <div class="tabpanel" id="tab-find" hidden>
@@ -570,7 +570,7 @@ button.ctile{border:0;width:100%;text-align:left;cursor:zoom-in;font:inherit;col
     </div>
     <p class="gmsg" id="ir-msg" role="status"></p>
     <div class="box scroll gtable" style="padding:0"><table id="ir-table"></table></div>
-    <p class="note">예시 데이터예요. 실제 랭킹은 수집이 연결된 플랫폼의 공개 지표로 매달 다시 계산해요.</p>
+    <p class="note" id="ir-note">예시 데이터예요. 실제 랭킹은 수집이 연결된 플랫폼의 공개 지표로 매달 다시 계산해요.</p>
   </div>
 
   <div class="tabpanel" id="tab-crank" hidden>
@@ -708,7 +708,11 @@ button.ctile{border:0;width:100%;text-align:left;cursor:zoom-in;font:inherit;col
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const pick = a => a[Math.floor(rnd() * a.length)];
 
-  const END = new Date(2026, 9, 15);
+  // 실제 수집 데이터 (있으면 모든 탭이 예시 대신 이걸 쓴다)
+  const RD = (() => { try { return JSON.parse(document.getElementById('beauty-data').textContent); } catch(e) { return null; } })();
+  const REAL = !!(RD && RD.weeks && RD.weeks.length);
+  const RCOLLAB = (() => { try { return JSON.parse(document.getElementById('collab-data').textContent); } catch(e) { return []; } })();
+  const END = REAL ? new Date(RD.weeks[0].end + 'T00:00:00') : new Date(2026, 9, 15);
   const DAYS_ALL = 90;
   const dayKey = d => d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
   const dates = [];
@@ -791,6 +795,75 @@ button.ctile{border:0;width:100%;text-align:left;cursor:zoom-in;font:inherit;col
     }
   });
 
+  // ---------- 실제 데이터로 바꾸기 ----------
+  const RBY = new Map();          // 계정 → 수집된 뷰티 게시물
+  let RITEMS = [], realFill = null;
+  const FMT_RULES = [['compare', /比較|비교|\bvs\b/i], ['grwm', /grwm/i], ['tutorial', /メイク方法|やり方|使い方|垢抜け|tutorial|튜토리얼|꿀팁|方法/i], ['haul', /購入品|開封|하울|언박싱|unboxing|新作|購入/i], ['review', /.*/]];
+  if (REAL) {
+    const hs = t => { let h = 2166136261; for (const ch of String(t)) { h ^= ch.codePointAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
+    const avgOf = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0;
+    RITEMS = RD.weeks.flatMap(w => w.items).filter((x, i, a) => a.findIndex(y => y.id === x.id) === i);
+    RITEMS.forEach(x => { if (x.owner) (RBY.get(x.owner) || RBY.set(x.owner, []).get(x.owner)).push(x); });
+    const collabIG = RCOLLAB.filter(p => p.platform === 'instagram' && p.account);
+    const collabSet = new Set(collabIG.map(p => p.account));
+    // 브랜드: 투슬래시포 + 가장 많이 언급된 브랜드 3개
+    const cnt = {}; RITEMS.forEach(x => x.brands.forEach(b => cnt[b] = (cnt[b] || 0) + 1));
+    const us = RD.brands[0];
+    const comp = Object.entries(cnt).filter(([b]) => b !== us).sort((a, b) => b[1] - a[1]).slice(0, 3).map(e => e[0]);
+    BRANDS.length = 0;
+    BRANDS.push({id:'b0', name:us, us:true, base:0});
+    comp.forEach((n, i) => BRANDS.push({id:'b' + (i + 1), name:n, base:0}));
+    // 크리에이터: 수집된 뷰티 게시물 계정 + 협업 인스타 계정
+    creators.length = 0;
+    const handles = [...new Set([...RBY.keys(), ...collabIG.map(p => p.account)])];
+    handles.forEach(h => {
+      const ps = RBY.get(h) || [];
+      const cp = collabIG.filter(p => p.account === h && (p.likes != null || p.views != null));
+      const fol = RD.followers[h] ?? cp.map(p => p.followers).find(v => v != null) ?? null;
+      const all = ps.map(x => ({v:x.views, l:x.likes || 0, c:x.comments || 0, ad:x.ad, t:x.caption, cat:x.cat, sub:x.sub, d:x.date}))
+        .concat(cp.map(p => ({v:p.views ?? null, l:p.likes || 0, c:p.comments || 0, ad:true, t:p.campaign || '협업 게시물', cat:'', sub:'', d:p.date})));
+      if (!all.length || !fol) return;
+      const rv = all.filter(a => a.v);
+      const text = all.map(a => a.t).join(' ') + ' ' + (ps[0]?.ownerName || '');
+      const jp = /[\u3040-\u30ff]/.test(text), kr = /[\uac00-\ud7a3]/.test(text.replace(/투슬래시포/g, ''));
+      const subs = {}; all.forEach(a => { if (a.sub && !a.sub.startsWith('기타')) subs[a.sub] = (subs[a.sub] || 0) + 1; });
+      const cats = [...new Set([...all.map(a => a.cat).filter(c => c && c !== '기타'), ...Object.entries(subs).sort((a, b) => b[1] - a[1]).map(e => e[0])])].slice(0, 5);
+      if (all.some(a => /grwm/i.test(a.t))) cats.push('GRWM');
+      const hue = hs(h) % 360;
+      creators.push({handle:h, real:true, plat:'instagram', platforms:['instagram'], followers:fol,
+        avg:Math.round(rv.length ? avgOf(rv.map(a => a.v)) : avgOf(all.map(a => a.l + a.c))),
+        er:avgOf(all.map(a => (a.l + a.c) / (a.v || fol) * 100)), adRate:Math.round(all.filter(a => a.ad).length / all.length * 100),
+        cats, city:'', persona:(ps[0]?.ownerName || h) + (cats.length ? ' · ' + cats.slice(0, 2).join('·') : ''),
+        country: jp || !kr ? 'JP' : 'KR', lang:[jp && '일본어', kr && '한국어'].filter(Boolean).concat(!jp && !kr ? ['일본어'] : []),
+        age:'-', growth:0, affiliate:false, withUs:collabSet.has(h), nposts:ps.length,
+        tone:[`hsl(${hue} 70% 60%)`, `hsl(${(hue + 40) % 360} 65% 42%)`],
+        recent:all.slice().sort((a, b) => (b.v || b.l + b.c) - (a.v || a.l + a.c)).slice(0, 4).map(a => ({v:a.v || a.l + a.c, t:[...String(a.t)].slice(0, 60).join('')})),
+        brands:[]});
+    });
+    creators.sort((a, b) => b.followers - a.followers);
+    const cBy = new Map(creators.map(c => [c.handle, c]));
+    const dIdx = new Map(dates.map((d, i) => [dayKey(d), i]));
+    // 브랜드 하나의 게시물·일별 언급 수를 실제 콘텐츠에서 채운다 (키워드 추가에도 씀)
+    realFill = (b, test) => {
+      series[b.id] = {}; PLATS.forEach(pl => series[b.id][pl.id] = dates.map(() => 0));
+      RITEMS.filter(test).forEach(x => {
+        const d = new Date(x.date), di = dIdx.get(dayKey(d));
+        if (di == null) return;
+        series[b.id].instagram[di]++;
+        const c = cBy.get(x.owner); if (!c) return;
+        const metric = x.reels ? (x.views || 0) : x.likes + x.comments;
+        const mine = (RBY.get(x.owner) || []).filter(y => y.reels === x.reels).map(y => y.reels ? (y.views || 0) : y.likes + y.comments);
+        const base = mine.length > 1 ? avgOf(mine) : metric;
+        posts.push({brand:b.id, creator:c, plat:'instagram', fmt:FMT_RULES.find(([, re]) => re.test(x.caption || ''))[0], product:x.sub && !x.sub.startsWith('기타') ? x.sub : x.cat,
+          title:[...String(x.caption || '(캡션 없음)')].slice(0, 70).join(''), di, date:dates[di], views:metric, mult:base ? metric / base : 1,
+          er:(x.likes + x.comments) / ((x.reels && x.views) || c.followers) * 100, url:x.url, thumb:x.thumb || null, feed:!x.reels});
+        if (!b.us && !c.brands.includes(b.id)) c.brands.push(b.id);
+      });
+    };
+    posts.length = 0; Object.keys(series).forEach(k => delete series[k]);
+    BRANDS.forEach(b => realFill(b, x => x.brands.includes(b.name)));
+  }
+
   // ---------- 상태 ----------
   const state = { days:30, plat:'all', sort:'mult', on:new Set(BRANDS.map(b => b.id)), spike:null };
   try { const s = JSON.parse(localStorage.getItem('radar-ui') || '{}'); if ([7,30,90].includes(s.days)) state.days = s.days; } catch(e) {}
@@ -837,6 +910,12 @@ button.ctile{border:0;width:100%;text-align:left;cursor:zoom-in;font:inherit;col
     document.documentElement.style.setProperty('--' + id, color);
     const b = {id, name, base: Math.round(4 + rr() * 18), custom:true, color};
     BRANDS.push(b);
+    if (REAL) {
+      const q = name.toLowerCase().normalize('NFKC');
+      realFill(b, x => x.brands.includes(name) || (x.caption || '').toLowerCase().normalize('NFKC').includes(q));
+      state.on.add(id);
+      return null;
+    }
     PRODUCTS[id] = ['신제품','베스트셀러','기획세트'];
     for (let i = 0, n = Math.round(b.base * 2.6); i < n; i++) {
       const c = pk(creators.slice(0, HANDLES.length));
@@ -868,7 +947,7 @@ button.ctile{border:0;width:100%;text-align:left;cursor:zoom-in;font:inherit;col
     const inp = document.getElementById('kw-input'), msg = document.getElementById('kw-msg');
     const err = addKeyword(inp.value);
     if (err) { msg.textContent = err; msg.className = 'kwmsg bad'; return; }
-    msg.textContent = `"${inp.value.trim()}"를 추가했어요. 지금은 예시 수치이고, 실제 수집을 연결하면 매일 쌓여요.`; msg.className = 'kwmsg';
+    msg.textContent = REAL ? `"${inp.value.trim()}"를 추가했어요. 수집된 게시물 캡션에서 찾은 결과예요.` : `"${inp.value.trim()}"를 추가했어요. 지금은 예시 수치이고, 실제 수집을 연결하면 매일 쌓여요.`; msg.className = 'kwmsg';
     inp.value = ''; saveKw(); state.spike = null; render();
   });
   document.addEventListener('click', e => {
@@ -897,7 +976,7 @@ button.ctile{border:0;width:100%;text-align:left;cursor:zoom-in;font:inherit;col
     document.querySelectorAll('[data-sort]').forEach(b => b.setAttribute('aria-pressed', b.dataset.sort === state.sort));
     document.querySelectorAll('[data-brand]').forEach(b => b.setAttribute('aria-pressed', state.on.has(b.dataset.brand)));
     const from = dates[DAYS_ALL - state.days];
-    document.getElementById('range-label').textContent = `${dayKey(from)} ~ ${dayKey(END)} · 브랜드 ${BRANDS.length}개 · 인스타·틱톡·유튜브·X`;
+    document.getElementById('range-label').textContent = `${dayKey(from)} ~ ${dayKey(END)} · 브랜드 ${BRANDS.length}개 · ${REAL ? '인스타그램 공개 게시물' : '인스타·틱톡·유튜브·X'}`;
     renderChips(); renderSummary(); renderTrend(); renderFeed(); renderFormats(); renderInsights(); renderCreators();
   }
 
@@ -1014,13 +1093,13 @@ button.ctile{border:0;width:100%;text-align:left;cursor:zoom-in;font:inherit;col
       const b = brand(p.brand), f = FORMATS.find(x => x.id === p.fmt);
       const cls = p.mult >= 5 ? 'hot' : p.mult >= 2.5 ? 'warm' : 'norm';
       return `<article class="post" id="p-${posts.indexOf(p)}">
-        <div class="thumb ${p.plat}"><span class="rank">${i+1}</span><span class="plat">${plat(p.plat).name}</span></div>
+        <div class="thumb ${p.plat}"${p.thumb ? ` style="background:url(${p.thumb}) center/cover"` : ''}><span class="rank">${i+1}</span><span class="plat">${plat(p.plat).name}</span></div>
         <div style="min-width:0">
-          <p class="ptitle">${esc(p.title)}</p>
+          <p class="ptitle">${p.url ? `<a href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.title)}</a>` : esc(p.title)}</p>
           <div class="pmeta"><span>@${esc(p.creator.handle)}</span><span>팔로워 ${fmtN(p.creator.followers)}</span><span>${dayKey(p.date)}</span></div>
           <div class="tags"><span class="tag b" style="background:var(--${b.id})">${b.name}</span><span class="tag">${f.name}</span><span class="tag">${esc(p.product)}</span></div>
         </div>
-        <div class="pstats"><span class="mult ${cls}" title="평소 대비">×${p.mult.toFixed(1)}</span><b>${fmtN(p.views)}회</b><small>참여율 ${p.er.toFixed(1)}%</small></div>
+        <div class="pstats"><span class="mult ${cls}" title="평소 대비">×${p.mult.toFixed(1)}</span><b>${p.feed ? '반응 ' + fmtN(p.views) : fmtN(p.views) + '회'}</b><small>참여율 ${p.er.toFixed(1)}%</small></div>
       </article>`;
     }).join('');
   }
@@ -1080,7 +1159,7 @@ button.ctile{border:0;width:100%;text-align:left;cursor:zoom-in;font:inherit;col
   const KR_PRE = ['haeun','bomi','seoa','jiwoo','yura','dahye','sena','yerin','chaewon','minseo'];
   const SUF = ['.cosme','_beauty','.make','_daily','.grwm','_lip','.vlog','_kcos','.log','_room'];
   const seen = new Set(creators.map(c => c.handle));
-  for (let i = 0; i < 44; i++) {
+  for (let i = 0; i < (REAL ? 0 : 44); i++) {
     const jp = r2() < 0.6;
     let h; do { h = p2(jp ? JP_PRE : KR_PRE) + p2(SUF) + (r2() < .3 ? Math.floor(r2()*99) : ''); } while (seen.has(h));
     seen.add(h);
@@ -1093,6 +1172,7 @@ button.ctile{border:0;width:100%;text-align:left;cursor:zoom-in;font:inherit;col
   const TONE = ['var(--b0)','var(--b1)','var(--b2)','var(--b3)','var(--ig)','var(--tt)','var(--warn)'];
   const AGES = ['10대','20대','30대'];
   creators.forEach((c,i) => {
+    if (c.real) return;
     if (!c.country) c.country = JPH.includes(c.handle) ? 'JP' : 'KR';
     if (!c.avg) c.avg = Math.round(c.followers * (0.1 + r2()*0.95));
     c.er = 2 + r2() * 10;
@@ -1120,17 +1200,25 @@ button.ctile{border:0;width:100%;text-align:left;cursor:zoom-in;font:inherit;col
     {id:'lang', name:'사용 언어', opts:[['한국어','한국어'],['일본어','일본어'],['영어','영어']], test:(c,v) => c.lang.includes(v)},
     {id:'age', name:'연령', opts:AGES.map(a => [a,a]), test:(c,v) => c.age === v},
   ];
+  if (REAL) FACETS.splice(FACETS.findIndex(f => f.id === 'age'), 1);
   const RECS = [
     {id:'spread', name:'확산력 높은', test:c => c.avg / c.followers >= 0.8},
     {id:'growth', name:'최근 성장성 좋은', test:c => c.growth >= 15},
     {id:'likely', name:'협업 가능성 높은', test:c => c.adRate >= 10 && c.adRate <= 35},
     {id:'aff', name:'제휴 쇼핑몰 운영', test:c => c.affiliate},
   ];
+  if (REAL) RECS.splice(1, 1), RECS.splice(2, 1);
   const MODES = {
     prompt:{label:'찾고 있는 인플루언서를 설명하세요', help:'국가, 카테고리, 팔로워 규모를 섞어서 적어보세요.', ph:'예: 일본 20대, 립·블러쉬 위주, 팔로워 1만~10만', ex:['일본 20대 립 마이크로','쿨톤 블러쉬 한국','도쿄 GRWM 크리에이터','스킨케어 나노 인플루언서']},
     brand:{label:'어떤 브랜드와 일한 사람을 찾나요?', help:'그 브랜드를 언급하거나 협업한 크리에이터를 모아줘요.', ph:'예: 경쟁사 A', ex:['경쟁사 A','경쟁사 B','경쟁사 C','투슬래시포']},
     similar:{label:'비슷한 사람을 찾을 기준 계정을 적어주세요', help:'카테고리, 국가, 규모가 비슷한 계정을 찾아줘요.', ph:'예: @noa.daily', ex:['@noa.daily','@hana_tokyo','@ssul_beauty']},
   };
+  if (REAL) {
+    MODES.prompt.ex = ['일본 립 마이크로', '베이스 나노', 'GRWM', '스킨케어 1만~10만'];
+    MODES.brand.ex = BRANDS.map(b => b.name);
+    MODES.similar.ex = creators.slice(0, 3).map(c => '@' + c.handle);
+    MODES.brand.ph = '예: ' + (BRANDS[1] || BRANDS[0]).name; MODES.similar.ph = '예: @' + (creators[0] || {handle:''}).handle;
+  }
   const fs = {plat:'instagram', mode:'prompt', q:'', inq:'', rec:new Set(), f:{}, view:'profile', hideSaved:false, sort:'rel', open:null};
   FACETS.forEach(f => fs.f[f.id] = new Set());
   let saved = new Set();
@@ -1207,7 +1295,7 @@ button.ctile{border:0;width:100%;text-align:left;cursor:zoom-in;font:inherit;col
     return `<div class="detail" id="detail">
       <div class="ihead">
         <div class="avatar" style="background:${avBg(c)}">${avTxt(c)}</div>
-        <div class="iname"><b>@${esc(c.handle)}</b><span>${esc(c.persona)} · ${ctryName(c)} · ${c.age} · ${c.lang.join(', ')}</span></div>
+        <div class="iname"><b>@${esc(c.handle)}</b><span>${esc(c.persona)} · ${ctryName(c)}${c.real ? '' : ' · ' + c.age} · ${c.lang.join(', ')}</span></div>
         <button type="button" class="save" data-save="${esc(c.handle)}" aria-pressed="${saved.has(c.handle)}">${saved.has(c.handle) ? '북마크됨' : '북마크'}</button>
         <button type="button" class="icon-x linkbtn" data-act="close" aria-label="닫기">닫기</button>
       </div>
@@ -1218,7 +1306,7 @@ button.ctile{border:0;width:100%;text-align:left;cursor:zoom-in;font:inherit;col
         <div class="${ratio >= .8 ? 'hi' : ''}"><b>${ratio.toFixed(1)}배</b><small>확산력</small></div>
         <div class="${c.er >= 6 ? 'hi' : ''}"><b>${c.er.toFixed(1)}%</b><small>참여율</small></div>
       </div>
-      <div class="irow"><span>최근 30일 팔로워 ${c.growth >= 0 ? '+' : ''}${c.growth}%</span><span>광고 비율 ${c.adRate}%</span><span class="adbar"><span style="width:${c.adRate}%"></span></span>${c.affiliate ? '<span class="badge cand">제휴 쇼핑몰 운영</span>' : ''}</div>
+      <div class="irow"><span>${c.real ? `수집된 뷰티 게시물 ${c.nposts}개` : `최근 30일 팔로워 ${c.growth >= 0 ? '+' : ''}${c.growth}%`}</span><span>광고 비율 ${c.adRate}%</span><span class="adbar"><span style="width:${c.adRate}%"></span></span>${c.affiliate ? '<span class="badge cand">제휴 쇼핑몰 운영</span>' : ''}</div>
       <div class="irow"><span>경쟁사 협업</span><span class="bchips">${c.brands.length ? c.brands.map(id => `<span class="tag b" style="background:var(--${id})">${brand(id).name}</span>`).join('') : '<span>없음</span>'}${c.withUs ? '<span class="badge ours">우리와 협업함</span>' : ''}</span></div>
       <div class="tags">${c.cats.map(t => `<span class="tag">#${esc(t)}</span>`).join('')}</div>
     </div>`;
@@ -1336,11 +1424,12 @@ button.ctile{border:0;width:100%;text-align:left;cursor:zoom-in;font:inherit;col
   function seedGroups(){
     const g = GPF.map(pf => ({id:'collab-' + pf, name:'협업 크리에이터', pf, keys:[...realMap.keys()].filter(k => k.startsWith(pf + ':'))}));
     const cand = creators.filter(c => !c.withUs && c.platforms.includes('instagram')).sort((a,b) => b.avg / b.followers - a.avg / a.followers).slice(0, 8);
-    g.push({id:'cand-ig', name:'섭외 후보 (예시)', pf:'instagram', sample:true, keys:cand.map(c => 'instagram:' + c.handle)});
+    g.push({id:'cand-ig', name:REAL ? '섭외 후보' : '섭외 후보 (예시)', pf:'instagram', sample:!REAL, keys:cand.map(c => 'instagram:' + c.handle)});
     return {v:1, groups:g, notes:{}};
   }
   try { gstore = JSON.parse(localStorage.getItem('radar-groups') || 'null'); } catch(e) {}
   if (!gstore || gstore.v !== 1 || !Array.isArray(gstore.groups)) gstore = seedGroups();
+  if (REAL && gstore.groups.some(g => g.id === 'cand-ig' && g.sample)) { const fresh = seedGroups().groups.find(g => g.id === 'cand-ig'); gstore.groups = gstore.groups.map(g => g.id === 'cand-ig' && g.sample ? fresh : g); }
   const gsave = () => { try { localStorage.setItem('radar-groups', JSON.stringify(gstore)); } catch(e) {} };
 
   // 계정 하나의 지표. 실제 협업 계정은 수집된 것만, 예시 계정은 예시 수치
@@ -1362,6 +1451,10 @@ button.ctile{border:0;width:100%;text-align:left;cursor:zoom-in;font:inherit;col
         m.asOf = yp[0].asOf;
       }
       m.campaigns = [...new Set(r.posts.map(p => p.campaign).filter(Boolean))];
+    } else if (c && c.real) {
+      const ps = RBY.get(h) || [];
+      Object.assign(m, {followers:c.followers, er:c.er, lang:c.lang.join(', '), views:c.avg, likes:ps.length ? Math.round(ps.reduce((s, x) => s + x.likes, 0) / ps.length) : null,
+        comments:ps.length ? Math.round(ps.reduce((s, x) => s + x.comments, 0) / ps.length) : null, cats:c.cats.slice(0, 2), last:ps.map(x => (x.date || '').slice(0, 10)).sort().pop() || null});
     } else if (c) {
       let sd = hashStr(key);
       const rr = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
@@ -1599,10 +1692,19 @@ button.ctile{border:0;width:100%;text-align:left;cursor:zoom-in;font:inherit;col
   // ---------- 인플루언서 랭킹 ----------
   const MONTHS = [10, 9, 8, 7].map(m => ({y:2026, m, label:`2026년 ${m + 1}월`}));
   const IRTYPE = {ig_feed:'instagram', ig_reels:'instagram', tiktok:'tiktok', youtube:'youtube'};
-  const IRCAT = {makeup:['립','블러쉬','베이스','아이','쿨톤','웜톤','데일리 메이크업','GRWM'], skin:['스킨케어'], life:['패션','카페','올영 하울']};
+  const IRCAT0 = {makeup:['립','블러쉬','베이스','아이','쿨톤','웜톤','데일리 메이크업','GRWM'], skin:['스킨케어'], life:['패션','카페','올영 하울']};
+  const IRCAT = REAL ? {makeup:['메이크업','립','페이스','아이','베이스','GRWM'], skin:['스킨','클렌징','선케어','토너','앰플','크림','팩'], life:['헤어','바디','네일/손발','향수/프래그런스','뷰티툴','뷰티디바이스']} : IRCAT0;
+  if (REAL) { MONTHS.length = 0; RD.weeks.forEach(w => { const s0 = new Date(w.start + 'T00:00:00'), e0 = new Date(w.end + 'T23:59:59'); MONTHS.push({s:s0, e:e0, label:`${ymd(s0)} ~ ${ymd(e0)}`}); }); }
   const irs = {month:0, type:'ig_feed', cat:'all', lang:'all', metric:'eng', sel:new Set()};
   document.getElementById('ir-month').innerHTML = MONTHS.map((m,i) => `<option value="${i}">${m.label}</option>`).join('');
   function irStats(c, mi, type){
+    if (c.real) {
+      const P = MONTHS[mi], ps = (RBY.get(c.handle) || []).filter(x => { const t = new Date(x.date); return t >= P.s && t <= P.e && (type === 'ig_reels' ? x.reels : type === 'ig_feed' ? !x.reels : false); });
+      if (!ps.length) return null;
+      const av = a => Math.round(a.reduce((x, y) => x + y, 0) / a.length);
+      const feed = type === 'ig_feed';
+      return {followers:c.followers, likes:feed ? av(ps.map(x => x.likes)) : 0, vviews:feed ? 0 : av(ps.map(x => x.views || 0)), vlikes:feed ? 0 : av(ps.map(x => x.likes)), eng:av(ps.map(x => x.likes + x.comments))};
+    }
     const r = seeded(c.handle + '|' + MONTHS[mi].m + '|' + type);
     if (r() < 0.12) return null; // 그 달에 해당 유형 게시물이 없던 계정
     const mult = 0.55 + r() * 1.1, feed = type === 'ig_feed';
@@ -1693,7 +1795,9 @@ button.ctile{border:0;width:100%;text-align:left;cursor:zoom-in;font:inherit;col
       }));
     });
     const tot = contentsByWeek.reduce((n, w) => n + w.length, 0);
-    document.getElementById('data-pill').textContent = '콘텐츠 랭킹·브랜드 점유·협업 그룹은 실데이터 · 나머지는 예시';
+    document.getElementById('data-pill').textContent = '실데이터 · 인스타그램 공개 게시물';
+    document.getElementById('radar-note').textContent = `실제 수집 데이터예요. 최근 ${RD.weeks.length}주 동안 모은 인스타 뷰티 게시물 캡션에서 브랜드 언급을 찾았어요. 투슬래시포와 가장 많이 언급된 브랜드 3개를 보여주고, 위에서 키워드를 더하면 캡션에서 찾아요. "평소 대비"는 그 계정의 다른 수집 게시물 평균과 비교한 값이에요. 지금은 인스타만 수집해요.`;
+    document.getElementById('ir-note').textContent = '실제 수집 데이터예요. 그 주에 수집된 게시물의 평균 지표로 순위를 매겨요. 지금은 인스타그램만 수집해요.';
     document.getElementById('cr-note').textContent = `실제 수집 데이터예요. 인스타 해시태그(${BEAUTY.hashtags.map(t => '#' + t).join(' ')})와 크리에이터 ${BEAUTY.pool}명의 공개 게시물 중 뷰티 콘텐츠 ${tot}개를 주마다 모아요. 브랜드·유통사·광고 여부는 캡션에서 찾은 거라 빠지거나 틀릴 수 있어요.`;
     document.getElementById('bs-note').textContent = `실제 수집 데이터예요. 브랜드 ${BSB.length}개(투슬래시포 포함)를 캡션에서 찾아 계산해요. 아직 수집 규모가 작아 점유율은 참고용이에요.`;
   }
