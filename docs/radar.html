@@ -2351,8 +2351,11 @@ button.ctile{border:0;width:100%;text-align:left;cursor:zoom-in;font:inherit;col
   function showCampWarn(){ const d = campDirty(); $('sd-cwarn-l').textContent = `${d.map(n => '"' + n + '"').join(', ')} 캠페인 이름을 바꿨지만 "이름 저장"을 누르지 않았어요. 이대로 닫으면 바꾼 이름은 저장되지 않아요.`; $('sd-cwarn').hidden = false; $('sd-cwarn').querySelector('[data-sdcback]').focus();
   }
   async function retagCamp(from, to){
-    const hit = rows.filter(r => r.campaign === from); let fail = 0;
-    for (const r of hit) { const {id, ...b} = r; try { await db.doc('seeding/' + id).set({...b, campaign:to, updated:new Date().toISOString()}); } catch (e) { fail++; } }
+    // 화면은 바로 바꾸고, 저장은 여러 건을 한꺼번에 보낸다 (한 건씩 기다리면 인원수만큼 느려짐)
+    const hit = rows.filter(r => r.campaign === from), now = new Date().toISOString(); let fail = 0;
+    hit.forEach(r => { r.campaign = to; r.updated = now; });
+    const q = hit.slice();
+    await Promise.all(Array.from({length:Math.min(8, q.length)}, async () => { for (let r; (r = q.shift());) { const {id, ...b} = r; try { await db.doc('seeding/' + id).set(b); } catch (e) { fail++; } } }));
     return fail;
   }
   async function saveMeta(list){ campMeta = list; try { await db.doc('seeding_meta/campaigns').set({list}); return true; } catch (e) { return false; } }
@@ -2489,11 +2492,15 @@ button.ctile{border:0;width:100%;text-align:left;cursor:zoom-in;font:inherit;col
     else if (d.sdcren) { const dlg = $('sd-dlg'), from = dlg._camps[+d.sdcren], to = dlg.querySelector(`[data-ci="${d.sdcren}"]`).value.trim();
       if (!to) { $('sd-cerr').textContent = '이름을 비울 수는 없어요. 지우려면 삭제를 눌러 주세요.'; return; }
       if (to === from) return; if (allCamps().includes(to)) { $('sd-cerr').textContent = '같은 이름의 캠페인이 이미 있어요.'; return; }
-      t.disabled = true; const ok = await saveMeta(allCamps().map(c => c === from ? to : c)); const fail = await retagCamp(from, to); if (sd.camp === from) sd.camp = to;
+      t.disabled = true; const list = allCamps().map(c => c === from ? to : c); if (sd.camp === from) sd.camp = to;
+      const job = Promise.all([saveMeta(list), retagCamp(from, to)]); dlg._draw(); render(); $('sd-cerr').textContent = '바꾸는 중…';
+      const [ok, fail] = await job;
       setTimeout(() => { dlg._draw(); $('sd-cerr').textContent = !ok || fail ? '일부를 저장하지 못했어요. 편집 권한을 확인해 주세요.' : `"${from}" 이름을 "${to}"로 바꿨어요.`; render(); }, 50); }
     else if (d.sdcdel) { const dlg = $('sd-dlg'), name = dlg._camps[+d.sdcdel], n = rows.filter(r => r.campaign === name).length;
       if (!t.dataset.armed) { t.dataset.armed = '1'; t.textContent = n ? `${n}명 캠페인 비우고 삭제` : '한 번 더 누르면 삭제'; return; }
-      t.disabled = true; const ok = await saveMeta(allCamps().filter(c => c !== name)); const fail = await retagCamp(name, ''); if (sd.camp === name) sd.camp = 'all';
+      t.disabled = true; const list = allCamps().filter(c => c !== name); if (sd.camp === name) sd.camp = 'all';
+      const job = Promise.all([saveMeta(list), retagCamp(name, '')]); dlg._draw(); render(); $('sd-cerr').textContent = '삭제하는 중…';
+      const [ok, fail] = await job;
       setTimeout(() => { dlg._draw(); $('sd-cerr').textContent = !ok || fail ? '일부를 지우지 못했어요. 편집 권한을 확인해 주세요.' : `"${name}" 캠페인을 삭제했어요.`; render(); }, 50); }
     else if (d.sdcampnew !== undefined) { if (!db) return setState('저장 기능을 아직 불러오지 못했어요.'); addingCamp = true; render(); }
     else if (d.sdcampsave !== undefined) { const n = await addCamp($('sd-newcamp').value); addingCamp = false; if (n) sd.camp = n; render(); }
