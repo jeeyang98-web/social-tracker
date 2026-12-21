@@ -68,6 +68,7 @@ jobs:
         run: node collector/beauty_multi.mjs
       - name: 프로필 사진 주소
         if: always()
+        continue-on-error: true
         env:
           APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
         run: node collector/avatars.mjs
