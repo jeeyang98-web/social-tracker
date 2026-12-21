@@ -361,6 +361,7 @@ tr.hl td{background:var(--accent-soft)}
 .cthumb{border:0;padding:0;cursor:zoom-in;flex:none}
 button.ctile{border:0;width:100%;text-align:left;cursor:zoom-in;font:inherit;color:inherit}
 .ctile.has-img span{display:none}
+.gav{width:30px;height:30px;border-radius:50%;flex:none;position:relative;display:inline-block}.gav .pf{position:absolute;right:-4px;bottom:-4px;transform:scale(.8)}
 .pvdlg{border:0;border-radius:18px;padding:0;max-width:min(860px,calc(100vw - 32px));width:100%;background:var(--surface);color:var(--fg);box-shadow:0 24px 60px rgba(0,0,0,.25)}
 .pvdlg::backdrop{background:rgba(20,24,10,.45)}
 .pv{display:grid;grid-template-columns:minmax(0,340px) 1fr}
@@ -1193,11 +1194,17 @@ button.ctile{border:0;width:100%;text-align:left;cursor:zoom-in;font:inherit;col
   const bmIcon = on => `<svg width="12" height="14" viewBox="0 0 12 14" aria-hidden="true"><path d="M1.5 1.5h9v11L6 9.5l-4.5 3z" fill="${on ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>`;
   const ctryName = c => c.country === 'JP' ? '일본' : '한국';
 
+  // 실제 프로필 사진 (수집된 계정만). 없으면 이니셜
+  let _AV = null;
+  function picOf(h){ if (!_AV) { try { _AV = JSON.parse(document.getElementById('avatar-data').textContent); } catch(e) { _AV = {}; } } return _AV[h] || null; }
+  function avBg(c){ const p = picOf(c.handle); return p ? `url(${p}) center/cover` : `linear-gradient(135deg,${c.tone[0]},${c.tone[1]})`; }
+  function avTxt(c){ return picOf(c.handle) ? '' : esc(c.handle[0].toUpperCase()); }
+
   function detail(c){
     const ratio = c.avg / c.followers;
     return `<div class="detail" id="detail">
       <div class="ihead">
-        <div class="avatar" style="background:linear-gradient(135deg,${c.tone[0]},${c.tone[1]})">${esc(c.handle[0].toUpperCase())}</div>
+        <div class="avatar" style="background:${avBg(c)}">${avTxt(c)}</div>
         <div class="iname"><b>@${esc(c.handle)}</b><span>${esc(c.persona)} · ${ctryName(c)} · ${c.age} · ${c.lang.join(', ')}</span></div>
         <button type="button" class="save" data-save="${esc(c.handle)}" aria-pressed="${saved.has(c.handle)}">${saved.has(c.handle) ? '북마크됨' : '북마크'}</button>
         <button type="button" class="icon-x linkbtn" data-act="close" aria-label="닫기">닫기</button>
@@ -1237,7 +1244,7 @@ button.ctile{border:0;width:100%;text-align:left;cursor:zoom-in;font:inherit;col
     let html = open ? detail(open) : '';
     if (!list.length) html += '<p class="empty">조건에 맞는 인플루언서가 없어요. 필터를 풀거나 검색조건을 바꿔보세요.</p>';
     else if (fs.view === 'profile') html += '<div class="pgrid">' + list.map(c => `<article class="pcard" data-open="${esc(c.handle)}" tabindex="0">
-        <div class="ptile" style="background:linear-gradient(150deg,${c.tone[0]},${c.tone[1]})">${esc(c.handle[0].toUpperCase())}
+        <div class="ptile" style="background:${picOf(c.handle) ? `url(${picOf(c.handle)}) center/cover` : `linear-gradient(150deg,${c.tone[0]},${c.tone[1]})`}">${avTxt(c)}
           <span class="ctry">${ctryName(c)}</span>
           <button type="button" class="bm" data-save="${esc(c.handle)}" aria-pressed="${saved.has(c.handle)}" aria-label="북마크">${bmIcon(saved.has(c.handle))}</button>
           <span class="chans">${c.platforms.map(p => `<span class="pf ${p}">${plat(p).ab}</span>`).join('')}</span>
@@ -1261,7 +1268,7 @@ button.ctile{border:0;width:100%;text-align:left;cursor:zoom-in;font:inherit;col
     document.getElementById('board-count').textContent = saved.size;
     const list = creators.filter(c => saved.has(c.handle));
     document.getElementById('board').innerHTML = list.length ? list.map(c => `<div class="board-item">
-      <div class="avatar" style="background:linear-gradient(135deg,${c.tone[0]},${c.tone[1]});width:32px;height:32px;font-size:12px">${esc(c.handle[0].toUpperCase())}</div>
+      <div class="avatar" style="background:${avBg(c)};width:32px;height:32px;font-size:12px">${avTxt(c)}</div>
       <div class="grow"><b>@${esc(c.handle)}</b><div class="pmeta"><span>${esc(c.persona)}</span><span>팔로워 ${fmtN(c.followers)}</span><span>평균 ${fmtN(c.avg)}회</span><span>참여율 ${c.er.toFixed(1)}%</span></div></div>
       <button type="button" class="save" data-save="${esc(c.handle)}" aria-pressed="true">빼기</button></div>`).join('')
       : '<p class="empty">아직 북마크한 인플루언서가 없어요. 인플루언서 찾기에서 카드의 북마크를 눌러보세요.</p>';
@@ -1468,7 +1475,7 @@ button.ctile{border:0;width:100%;text-align:left;cursor:zoom-in;font:inherit;col
     document.getElementById('g-dtable').innerHTML = `<thead><tr><th><label class="gaddrow"><input type="checkbox" data-gselall aria-label="전체 선택"${allSel ? ' checked' : ''}> 계정</label></th>${cols.map(c => `<th class="${c.num ? 'num' : ''}">${c.sort ? `<button type="button" class="glink" data-gsort="${c.id}">${c.name}${gs.sort === c.id ? (gs.dir < 0 ? ' ↓' : ' ↑') : ''}</button>` : c.name}</th>`).join('')}</tr></thead><tbody>` +
       (ms.length ? ms.map(m => {
         const n = gstore.notes[m.key] || {};
-        return `<tr><td><div class="gname" style="min-width:210px"><input type="checkbox" data-gsel="${esc(m.key)}"${gs.sel.has(m.key) ? ' checked' : ''} aria-label="${esc(m.handle)} 선택"><span class="pf ${m.pf}">${plat(m.pf).ab}</span><span><a href="${esc(m.url)}" target="_blank" rel="noopener">@${esc(m.handle)}</a>${m.channel ? `<div class="pmeta">${esc(m.channel)}</div>` : ''}${m.sample ? ' <span class="tag">예시</span>' : ''}</span></div></td>` +
+        return `<tr><td><div class="gname" style="min-width:210px"><input type="checkbox" data-gsel="${esc(m.key)}"${gs.sel.has(m.key) ? ' checked' : ''} aria-label="${esc(m.handle)} 선택">${picOf(m.handle) ? `<span class="gav" style="background:url(${picOf(m.handle)}) center/cover"><span class="pf ${m.pf}">${plat(m.pf).ab}</span></span>` : `<span class="pf ${m.pf}">${plat(m.pf).ab}</span>`}<span><a href="${esc(m.url)}" target="_blank" rel="noopener">@${esc(m.handle)}</a>${m.channel ? `<div class="pmeta">${esc(m.channel)}</div>` : ''}${m.sample ? ' <span class="tag">예시</span>' : ''}</span></div></td>` +
           cols.map(c => c.edit ? `<td><input class="gcell" data-gedit="${c.edit}" data-gkey="${esc(m.key)}" value="${esc(n[c.edit] || '')}" placeholder="${c.edit === 'email' ? '이메일 입력' : '메모'}" aria-label="${esc(m.handle)} ${c.name}"></td>` : `<td class="${c.num ? 'num' : ''}">${c.html(m)}</td>`).join('') + '</tr>';
       }).join('') : `<tr><td colspan="${cols.length + 1}" class="empty">${g.keys.length ? '조건에 맞는 인플루언서가 없어요. 필터를 풀어 보세요.' : '아직 인플루언서가 없어요. "인플루언서 대량 추가"나 인플루언서 찾기에서 추가해 보세요.'}</td></tr>`) + '</tbody>';
   }
@@ -1569,7 +1576,7 @@ button.ctile{border:0;width:100%;text-align:left;cursor:zoom-in;font:inherit;col
   const fmtC = n => n == null ? '-' : Math.round(n).toLocaleString();
   const ymd = d => d.getFullYear() + '.' + String(d.getMonth()+1).padStart(2,'0') + '.' + String(d.getDate()).padStart(2,'0');
   const grad = (seed) => { const r = seeded(seed); const h = Math.floor(r() * 360); return `linear-gradient(150deg,hsl(${h} 70% 62%),hsl(${(h + 50) % 360} 65% 45%))`; };
-  const avatarHtml = (c, pf) => `<div class="avatar" style="background:linear-gradient(135deg,${c.tone[0]},${c.tone[1]})">${esc(c.handle[0].toUpperCase())}<span class="pf ${pf}">${plat(pf).ab}</span></div>`;
+  const avatarHtml = (c, pf) => `<div class="avatar" style="background:${avBg(c)}">${avTxt(c)}<span class="pf ${pf}">${plat(pf).ab}</span></div>`;
   function groupOptions(selId, pf){
     const el = document.getElementById(selId), prev = el.value;
     const gs2 = gstore.groups.filter(g => g.pf === pf && !g.id.startsWith('collab-'));

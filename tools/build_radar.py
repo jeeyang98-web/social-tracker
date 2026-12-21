@@ -53,6 +53,9 @@ if beauty.get('weeks'):
           'brands': brands, 'retailers': list(cfg.get('retailers', {}).keys()), 'hashtags': cfg.get('hashtags', []),
           'pool': len(set([p['account'] for p in collab if p['platform'] == 'instagram' and p.get('account')] + beauty.get('pool', []) + cfg.get('accounts', [])))}
 
+import base64 as _b64, glob as _glob, os as _os
+avatars = {_os.path.basename(f)[:-4]: 'data:image/jpeg;base64,' + _b64.b64encode(open(f, 'rb').read()).decode() for f in _glob.glob('docs/data/avatars/*.jpg')}
+
 def js(o):
     return json.dumps(o, ensure_ascii=False).replace('</', '<\\/')
 
@@ -61,6 +64,8 @@ s = re.sub(r'(<script type="application/json" id="collab-data">).*?(</script>)',
 s = re.sub(r'<script type="application/json" id="beauty-data">.*?</script>\n?', '', s, flags=re.S)
 if bd:
     s = s.replace('<script type="application/json" id="collab-data">', f'<script type="application/json" id="beauty-data">{js(bd)}</script>\n<script type="application/json" id="collab-data">', 1)
+s = re.sub(r'<script type="application/json" id="avatar-data">.*?</script>\n?', '', s, flags=re.S)
+s = s.replace('<script type="application/json" id="collab-data">', f'<script type="application/json" id="avatar-data">{js(avatars)}</script>\n<script type="application/json" id="collab-data">', 1)
 open('docs/radar.html', 'w', encoding='utf-8', errors='replace').write(s)
 n = sum(1 for q in out if 'asOf' in q)
 print(f'docs/radar.html: 협업 게시물 {len(out)}개 중 지표 {n}개, 뷰티 콘텐츠 주 {len(bd["weeks"]) if bd else 0}개')

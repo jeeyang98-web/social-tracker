@@ -21,3 +21,25 @@ for w in data.get('weeks', []):
         except Exception as e:
             fail += 1
 print(f'썸네일 {ok}개 저장, {fail}개 실패')
+
+# 프로필 사진 (collector/avatars.mjs 가 받은 주소)
+A = 'docs/data/avatars'
+os.makedirs(A, exist_ok=True)
+try:
+    urls = json.load(open('docs/data/avatar_urls.json', encoding='utf-8'))
+except Exception:
+    urls = {}
+ok = fail = 0
+for user, url in urls.items():
+    path = f"{A}/{user}.jpg"
+    if os.path.exists(path):
+        continue
+    try:
+        req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0'})
+        im = Image.open(io.BytesIO(urllib.request.urlopen(req, timeout=20).read())).convert('RGB')
+        im.thumbnail((96, 96))
+        im.save(path, 'JPEG', quality=75, optimize=True)
+        ok += 1
+    except Exception:
+        fail += 1
+print(f'프로필 사진 {ok}개 저장, {fail}개 실패')

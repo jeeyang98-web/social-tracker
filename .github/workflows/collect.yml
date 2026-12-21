@@ -50,6 +50,11 @@ jobs:
           APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
           BEAUTY_FORCE: ${{ github.event.inputs.beauty_force }}
         run: node collector/beauty.mjs
+      - name: 프로필 사진 주소
+        if: always()
+        env:
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+        run: node collector/avatars.mjs
       - name: 뷰티 콘텐츠 썸네일
         if: always()
         run: |
