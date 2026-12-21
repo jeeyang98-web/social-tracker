@@ -363,6 +363,8 @@ tr.hl td{background:var(--accent-soft)}
 button.ctile{border:0;width:100%;text-align:left;cursor:zoom-in;font:inherit;color:inherit}
 .ctile.has-img span{display:none}
 .gav{width:30px;height:30px;border-radius:50%;flex:none;position:relative;display:inline-block}.gav .pf{position:absolute;right:-4px;bottom:-4px;transform:scale(.8)}
+#bs-table tbody tr{cursor:pointer}#bs-table tbody tr:hover td{background:var(--soft,rgba(160,200,40,.08))}#bs-table tbody tr.sel td{background:rgba(160,200,40,.16)}
+.bsd-head{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-start}.bsd-stats{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 14px}.bsd-stats div{border:1px solid var(--line);border-radius:10px;padding:8px 12px;min-width:110px}.bsd-stats small{display:block;color:var(--muted);font-size:11.5px}.bsd-stats b{font-family:var(--mono);font-size:15px}
 .pvdlg{border:0;border-radius:18px;padding:0;max-width:min(860px,calc(100vw - 32px));width:100%;background:var(--surface);color:var(--fg);box-shadow:0 24px 60px rgba(0,0,0,.25)}
 .pvdlg::backdrop{background:rgba(20,24,10,.45)}
 .pv{display:grid;grid-template-columns:minmax(0,340px) 1fr}
@@ -674,6 +676,7 @@ button.ctile{border:0;width:100%;text-align:left;cursor:zoom-in;font:inherit;col
       <div><h2 id="h-bsd">브랜드 상세 비교</h2><p class="sub">콘텐츠 점유율 기준 상위 20개 브랜드예요.</p></div>
       <div class="scroll gtable"><table id="bs-table"></table></div>
     </section>
+    <section class="box" id="bs-detail" aria-label="브랜드 연관 콘텐츠" hidden></section>
     <p class="note" id="bs-note">예시 데이터예요. 실제 연결 시 경쟁사 레이더의 키워드와 같은 브랜드 목록으로 계산해요.</p>
   </div>
 
@@ -2073,22 +2076,45 @@ button.ctile{border:0;width:100%;text-align:left;cursor:zoom-in;font:inherit;col
     document.getElementById('bs-list').innerHTML = `<li class="sub" style="display:flex;justify-content:space-between;padding:0 6px 4px"><span>브랜드</span><span>${vName}</span></li>` + top.slice().sort((a,b) => b[bss.view] - a[bss.view]).map((o,i) => `<li><button type="button" data-bshl="${esc(o.b)}" aria-pressed="${bss.hl === o.b}"><span class="n" style="background:${o.color}">${i + 1}</span>${esc(o.b)}<span class="v">${o[bss.view].toFixed(1)}%</span></button></li>`).join('');
     document.getElementById('bs-table').innerHTML = '<thead><tr><th>No.</th><th>브랜드</th><th class="num">콘텐츠 점유율 (SCS)</th><th class="num">릴스 조회 점유율 (RVS)</th><th class="num">피드 반응 점유율 (FES)</th><th class="num">콘텐츠 수</th><th>유통사</th><th>광고 비율</th><th>브랜드 연관 콘텐츠</th></tr></thead><tbody>' +
       top.map((o,i) => { const rets = Object.entries(o.rets).sort((a,b) => b[1] - a[1]).map(e => e[0]); const adp = o.ad / o.n * 100;
-        return `<tr class="${bss.hl === o.b ? 'hl' : ''}"><td>${i + 1}</td><td><span class="bname"><span class="dot" style="background:${o.color}"></span>${esc(o.b)}${o.b === '투슬래시포' ? ' <span class="us-tag">우리</span>' : ''}</span></td>
+        return `<tr class="${bss.hl === o.b ? 'hl' : ''}${bss.detail === o.b ? ' sel' : ''}" data-bsdetail="${esc(o.b)}" tabindex="0" aria-label="${esc(o.b)} 연관 콘텐츠 보기"><td>${i + 1}</td><td><span class="bname"><span class="dot" style="background:${o.color}"></span>${esc(o.b)}${o.b === '투슬래시포' ? ' <span class="us-tag">우리</span>' : ''}</span></td>
         <td class="num">${o.scs.toFixed(2)}%</td><td class="num">${o.rvs.toFixed(2)}%</td><td class="num">${o.fes.toFixed(2)}%</td><td class="num">${o.n}</td>
         <td><div class="tags" style="margin:0">${rets.slice(0, 3).map(r => `<span class="ctag">${r}</span>`).join('')}${rets.length > 3 ? `<span class="ctag">+${rets.length - 3}</span>` : ''}</div></td>
         <td><div class="adratio"><span>비광고 ${(100 - adp).toFixed(2)}% · 광고 ${adp.toFixed(2)}%</span><div class="bar"><span style="width:${100 - adp}%;background:var(--faint)"></span><span style="width:${adp}%;background:var(--lime)"></span></div></div></td>
         <td><div class="minithumbs">${o.items.slice(0, 3).map(x => `<i style="background:${x.bg}" title="${esc(x.caption)}"></i>`).join('')}${o.items.length > 3 ? `<small>+${o.items.length - 3}</small>` : ''}</div></td></tr>`; }).join('') + '</tbody>';
+    renderBDetail(st);
   }
+  function renderBDetail(st){
+    const box = document.getElementById('bs-detail');
+    const o = bss.detail && (st || brandStats()).rows.find(r => r.b === bss.detail);
+    if (!o) { box.hidden = true; box.innerHTML = ''; return; }
+    const srt = bss.dsort || 'score';
+    const items = o.items.slice().sort((a,b) => srt === 'date' ? b.date - a.date : srt === 'likes' ? b.likes - a.likes : b.score - a.score);
+    const adp = o.ad / o.n * 100, sumV = o.items.reduce((s,x) => s + (x.views || 0), 0), sumE = o.items.reduce((s,x) => s + x.likes + x.comments, 0);
+    const accs = new Set(o.items.map(x => x.platform + ':' + x.creator.handle)).size;
+    const rets = Object.entries(o.rets).sort((a,b) => b[1] - a[1]).map(e => e[0]);
+    const seg = [['score','점수순'],['likes','좋아요순'],['date','최신순']].map(([k,l]) => `<button type="button" data-bsdsort="${k}" aria-pressed="${srt === k}">${l}</button>`).join('');
+    box.hidden = false;
+    box.innerHTML = `<div class="bsd-head"><div><h2><span class="dot" style="background:${o.color};display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px"></span>${esc(o.b)} 연관 콘텐츠</h2><p class="sub">${WEEKS[bss.week].label} · 지금 필터 조건 기준 ${o.n}개 콘텐츠${rets.length ? ' · 유통사 ' + rets.slice(0, 4).map(esc).join(', ') : ''}</p></div>
+      <div class="controls"><span class="sub" id="bs-trmsg"></span><button type="button" class="ghost trbtn" data-crtr ${sampleApi ? '' : 'hidden'} aria-pressed="${trOn}">${trOn ? '원문 보기' : '한국어로 번역'}</button><div class="seg" role="group" aria-label="정렬">${seg}</div><button type="button" class="ghost" data-bsdclose>닫기</button></div></div>
+      <div class="bsd-stats"><div><small>콘텐츠 점유율</small><b>${o.scs.toFixed(2)}%</b></div><div><small>콘텐츠 수</small><b>${o.n}</b></div><div><small>발행 계정</small><b>${accs}</b></div><div><small>총 조회수</small><b>${fmtN(sumV)}</b></div><div><small>총 반응(좋아요+댓글)</small><b>${fmtN(sumE)}</b></div><div><small>광고 비율</small><b>${adp.toFixed(1)}%</b></div></div>
+      <div class="cgrid">${items.map((x,i) => `<article class="ccard"><button type="button" class="ctile${x.thumb ? ' has-img' : ''}" data-crprev="${esc(x.id)}" style="background:${x.bg}" aria-label="콘텐츠 미리보기"><b>${i + 1}</b><span>${esc(capOf(x))}</span></button><div class="cbody">
+        <div class="pmeta"><span>${plink(x.platform, x.creator.handle, '@' + esc(x.creator.handle))}</span><span>${ymd(x.date)}${x.url ? ` · <a href="${esc(x.url)}" target="_blank" rel="noopener">원본</a>` : ''}</span></div>
+        <div class="tags"><span class="ctag">${esc((CTYPES.find(c => c[0] === x.ctype) || [,x.platform])[1])}</span>${x.ad ? '<span class="ctag ad">광고/협찬</span>' : ''}</div>
+        <div class="irow"><b>${x.views ? '▶ ' + fmtN(x.views) : '점수 ' + fmtN(x.score)}</b><span>♥ ${fmtN(x.likes)} · 💬 ${fmtN(x.comments)}</span></div></div></article>`).join('')}</div>`;
+    if (trOn) translateList(items, 'bs-trmsg', () => renderBDetail());
+  }
+
 
   // ---------- 이벤트 ----------
   document.addEventListener('click', e => {
-    const t = e.target.closest('button,[data-bshl]'); if (!t) return;
+    if (e.target.closest('a')) return;
+    const t = e.target.closest('button,[data-bshl],[data-bsdetail]'); if (!t) return;
     const d = t.dataset;
     if (d.crmain) { crs.main = d.crmain; crs.q = null; renderCRank(); }
     else if (d.crcat) { crs.cat = d.crcat; renderCRank(); }
     else if (d.crtype) { crs.type = d.crtype; renderCRank(); }
     else if (d.crview) { crs.view = d.crview; renderCRank(); }
-    else if (d.crtr !== undefined) { trOn = !trOn; renderCRank(); if (typeof render === 'function') render(); }
+    else if (d.crtr !== undefined) { trOn = !trOn; renderCRank(); renderBDetail(); if (typeof render === 'function') render(); }
     else if (d.crq) { crs.q = crs.q === d.crq ? null : d.crq; renderCRank(); }
     else if (d.crprev) { openPreview(d.crprev); }
     else if (d.prevclose !== undefined) { document.getElementById('cr-preview').close(); }
@@ -2098,9 +2124,13 @@ button.ctile{border:0;width:100%;text-align:left;cursor:zoom-in;font:inherit;col
     else if (d.bstype) { bss.type = d.bstype; renderBShare(); }
     else if (d.bsv) { bss.view = d.bsv; renderBShare(); }
     else if (d.bss) { bss.scale = d.bss; renderBShare(); }
+    else if (d.bsdsort) { bss.dsort = d.bsdsort; renderBDetail(); }
+    else if (d.bsdclose !== undefined) { bss.detail = null; renderBShare(); }
+    else if (d.bsdetail) { bss.detail = bss.detail === d.bsdetail ? null : d.bsdetail; renderBShare(); if (bss.detail) document.getElementById('bs-detail').scrollIntoView({behavior:'smooth', block:'start'}); }
     else if (d.bshl) { bss.hl = bss.hl === d.bshl ? null : d.bshl; renderBShare(); }
     else if (d.rk === 'ir-save') { saveToGroup('ir-group', IRTYPE[irs.type], [...irs.sel], 'ir-msg'); irs.sel.clear(); renderIRank(); }
   });
+  document.addEventListener('keydown', e => { const r = e.target.closest && e.target.closest('tr[data-bsdetail]'); if (r && e.target === r && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); r.click(); } });
   document.addEventListener('keydown', e => { const g = e.target.closest && e.target.closest('g[data-bshl]'); if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); bss.hl = bss.hl === g.dataset.bshl ? null : g.dataset.bshl; renderBShare(); } });
   document.addEventListener('change', e => {
     const t = e.target, id = t.id;
