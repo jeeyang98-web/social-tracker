@@ -66,7 +66,7 @@ if bd:
     s = s.replace('<script type="application/json" id="collab-data">', f'<script type="application/json" id="beauty-data">{js(bd)}</script>\n<script type="application/json" id="collab-data">', 1)
 s = re.sub(r'<script type="application/json" id="avatar-data">.*?</script>\n?', '', s, flags=re.S)
 s = s.replace('<script type="application/json" id="collab-data">', f'<script type="application/json" id="avatar-data">{js(avatars)}</script>\n<script type="application/json" id="collab-data">', 1)
-s = re.sub('[\ud800-\udfff]', '', s)
+s = re.sub('[\ud800-\udfff\ufffd]', '', s)
 open('docs/radar.html', 'w', encoding='utf-8').write(s)
 n = sum(1 for q in out if 'asOf' in q)
 print(f'docs/radar.html: 협업 게시물 {len(out)}개 중 지표 {n}개, 뷰티 콘텐츠 주 {len(bd["weeks"]) if bd else 0}개')
