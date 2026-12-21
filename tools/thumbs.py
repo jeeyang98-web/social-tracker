@@ -29,6 +29,13 @@ try:
     urls = json.load(open('docs/data/avatar_urls.json', encoding='utf-8'))
 except Exception:
     urls = {}
+# 유튜브·틱톡·X 프로필 사진은 뷰티 콘텐츠 수집 때 받은 주소를 쓴다 (X는 작은 _normal 대신 200px)
+try:
+    for h, u in (json.load(open('docs/data/beauty_content.json', encoding='utf-8')).get('pics') or {}).items():
+        if u and h not in urls:
+            urls[h] = u.replace('_normal.', '_200x200.')
+except Exception:
+    pass
 ok = fail = 0
 for user, url in urls.items():
     path = f"{A}/{user}.jpg"
