@@ -2267,9 +2267,17 @@ button.ctile{border:0;width:100%;text-align:left;cursor:zoom-in;font:inherit;col
     const draw = () => { const cs = allCamps(); const cn = c => rows.filter(r => r.campaign === c).length;
       dlg.innerHTML = `<form method="dialog" id="sd-cform"><h2 style="margin:0">캠페인 편집</h2><p class="sub">이름을 바꾸면 그 캠페인에 들어 있는 인플루언서도 함께 바뀌어요. 삭제하면 캠페인만 지워지고 인플루언서는 남아요(캠페인 칸이 비어요).</p>
         ${cs.length ? `<div style="display:flex;flex-direction:column;gap:8px">${cs.map((c, i) => `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><input data-ci="${i}" value="${esc(c)}" aria-label="${esc(c)} 이름" style="flex:1;min-width:160px;font:inherit;font-size:13.5px;color:var(--fg);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px 10px"><span class="sdmeta" style="min-width:44px">${cn(c)}명</span><button type="button" class="gbtn ghost" data-sdcren="${i}">이름 저장</button><button type="button" class="gbtn danger" data-sdcdel="${i}">삭제</button></div>`).join('')}</div>` : '<p class="empty">아직 캠페인이 없어요.</p>'}
-        <p class="sub" id="sd-cerr" role="alert"></p><div class="acts"><button type="button" class="gbtn ghost" data-sdcancel>닫기</button></div></form>`;
+        <p class="sub" id="sd-cerr" role="alert"></p>
+        <div id="sd-cwarn" class="box" role="alertdialog" aria-labelledby="sd-cwarn-t" hidden style="border-color:var(--warn);background:var(--warn-soft)"><b id="sd-cwarn-t" style="color:var(--warn)">저장하지 않은 이름이 있어요</b><p class="sub" id="sd-cwarn-l"></p><div class="acts"><button type="button" class="gbtn ghost" data-sdcforce>저장하지 않고 닫기</button><button type="button" class="gbtn" data-sdcback>돌아가서 저장하기</button></div></div>
+        <div class="acts"><button type="button" class="gbtn ghost" data-sdcclose>닫기</button></div></form>`;
       dlg._camps = cs; };
-    dlg._draw = draw; draw(); dlg.showModal();
+    dlg._draw = draw; draw();
+    dlg.oncancel = e => { if (dlg.querySelector('#sd-cform') && campDirty().length) { e.preventDefault(); showCampWarn(); } };
+    dlg.onclose = () => { dlg.oncancel = null; };
+    dlg.showModal();
+  }
+  function campDirty(){ const dlg = $('sd-dlg'); return [...dlg.querySelectorAll('[data-ci]')].filter(i => i.value.trim() !== (dlg._camps || [])[+i.dataset.ci]).map(i => (dlg._camps || [])[+i.dataset.ci]); }
+  function showCampWarn(){ const d = campDirty(); $('sd-cwarn-l').textContent = `${d.map(n => '"' + n + '"').join(', ')} 캠페인 이름을 바꿨지만 "이름 저장"을 누르지 않았어요. 이대로 닫으면 바꾼 이름은 저장되지 않아요.`; $('sd-cwarn').hidden = false; $('sd-cwarn').querySelector('[data-sdcback]').focus();
   }
   async function retagCamp(from, to){
     const hit = rows.filter(r => r.campaign === from); let fail = 0;
@@ -2330,6 +2338,9 @@ button.ctile{border:0;width:100%;text-align:left;cursor:zoom-in;font:inherit;col
     else if (d.sdadd !== undefined) { if (!db) return setState('저장 기능을 아직 불러오지 못했어요. 로그인 상태에서 다시 열어 주세요.'); openForm(null); }
     else if (d.sdst) { sd.st = d.sdst; render(); }
     else if (d.sdcamp) { sd.camp = d.sdcamp; render(); }
+    else if (d.sdcclose !== undefined) { if (campDirty().length) showCampWarn(); else $('sd-dlg').close(); }
+    else if (d.sdcforce !== undefined) $('sd-dlg').close();
+    else if (d.sdcback !== undefined) { $('sd-cwarn').hidden = true; const i = $('sd-dlg').querySelector('[data-ci]:not([data-clean])'); const dirty = campDirty()[0]; const el = [...$('sd-dlg').querySelectorAll('[data-ci]')].find(x => $('sd-dlg')._camps[+x.dataset.ci] === dirty); (el || i)?.focus(); }
     else if (d.sdcampedit !== undefined) { if (!db) return setState('저장 기능을 아직 불러오지 못했어요.'); openCampEdit(); }
     else if (d.sdcren) { const dlg = $('sd-dlg'), from = dlg._camps[+d.sdcren], to = dlg.querySelector(`[data-ci="${d.sdcren}"]`).value.trim();
       if (!to) { $('sd-cerr').textContent = '이름을 비울 수는 없어요. 지우려면 삭제를 눌러 주세요.'; return; }
