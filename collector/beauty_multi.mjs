@@ -91,10 +91,10 @@ async function x(cfg, wk) {
   const terms = (cfg.xQueries || ['コスメ min_faves:100', 'メイク min_faves:100', '韓国コスメ min_faves:50'])
     .map(q => `${q} since:${day(wk.from + 9 * 3600e3)} until:${day(wk.to + 9 * 3600e3)} -filter:retweets`);
   try {
-    // 무료 플랜은 한 번에 검색어 하나만 결과를 줘서 검색어마다 따로 돌린다
+    // tweet-scraper는 무료 플랜에서 예시만 줘서 결과당 과금인 twitter-scraper-lite를 쓴다. 검색어마다 따로 돌린다
     const got = [];
     for (const term of terms) {
-      try { got.push(...(await runActor('apidojo~tweet-scraper', { searchTerms: [term], sort: 'Latest', maxItems: Math.ceil((cfg.xMax || 150) / terms.length) }))); }
+      try { got.push(...(await runActor(cfg.xActor || 'apidojo~twitter-scraper-lite', { searchTerms: [term], sort: cfg.xSort || 'Top', maxItems: Math.ceil((cfg.xMax || 150) / terms.length) }))); }
       catch (e) { console.error(`X "${term}" 실패: ${e.message}`); }
     }
     const seen = new Set();
@@ -107,7 +107,7 @@ async function x(cfg, wk) {
         views: num(t.viewCount), likes: num(t.likeCount) ?? 0, comments: num(t.replyCount) ?? 0, shares: (num(t.retweetCount) ?? 0) + (num(t.quoteCount) ?? 0),
         hashtags: (t.entities?.hashtags || []).map(x => x.text) }, cfg, t.fullText || t.text, ['x']);
     });
-    // 최신순으로 받으므로 반응이 큰 것만 남긴다
+    // 반응이 큰 것만 남긴다
     items.sort((a, b) => (b.likes + b.shares) - (a.likes + a.shares));
     const top = items.slice(0, cfg.xKeep || 40);
     console.log(`X: ${got.length}개 받음, 지난주 게시물 ${items.length}개 중 반응 상위 ${top.length}개`);
