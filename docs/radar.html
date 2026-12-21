@@ -374,7 +374,7 @@ button.ctile{border:0;width:100%;text-align:left;cursor:zoom-in;font:inherit;col
 .seg button .pf{width:15px;height:15px;border-radius:4px;vertical-align:-3px;margin-right:5px}
 .lsel{position:relative;display:inline-block;vertical-align:middle;min-width:170px}
 .lsel-btn{appearance:none;justify-content:flex-start;font-weight:400!important;display:flex;align-items:center;gap:8px;width:100%;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--fg);font:inherit;font-size:13.5px;cursor:pointer;text-align:left}
-.rkgrid .lsel,.rkmini .lsel{display:block;width:100%}.rkgrid .lsel-btn{padding:8px 10px;font-size:13.5px}
+.rkgrid .lsel,.rkmini .lsel,.sddlg label .lsel{display:block;width:100%}.sddlg label .lsel-btn{padding:9px 10px}.rkgrid .lsel-btn{padding:8px 10px;font-size:13.5px}
 .lsel-btn:hover{border-color:var(--muted)}.lsel.open .lsel-btn{border-color:var(--lime);box-shadow:0 0 0 3px rgba(160,200,40,.22)}
 .lsel-btn .lsel-txt{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lsel-btn svg{flex:none;transition:transform .15s}.lsel.open .lsel-btn svg{transform:rotate(180deg)}
 .lsel .pf{width:18px!important;height:18px!important;border-radius:5px!important;position:static!important;border:0!important}
@@ -2245,7 +2245,7 @@ button.ctile{border:0;width:100%;text-align:left;cursor:zoom-in;font:inherit;col
   }
 
   // ---------- 엑셀 일괄 등록 ----------
-  const XCOLS = ['플랫폼','계정','이름·별칭','캠페인·제품','진행 현황','연락일','담당자','비용','소재 링크','메모'];
+  const XCOLS = ['플랫폼','계정','캠페인·제품','진행 현황','연락일','담당자','비용','소재 링크','메모'];
   const PFNAME = {'인스타그램':'instagram','인스타':'instagram','instagram':'instagram','ig':'instagram','유튜브':'youtube','youtube':'youtube','yt':'youtube','틱톡':'tiktok','tiktok':'tiktok','tt':'tiktok','x':'x','엑스':'x','트위터':'x','twitter':'x'};
   let XLSXP = null;
   function loadXlsx(){ return XLSXP ||= new Promise((ok, no) => { if (window.XLSX) return ok(window.XLSX); const sc = document.createElement('script'); sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js'; sc.onload = () => ok(window.XLSX); sc.onerror = () => { XLSXP = null; no(new Error('load')); }; document.head.appendChild(sc); }); }
@@ -2270,7 +2270,7 @@ button.ctile{border:0;width:100%;text-align:left;cursor:zoom-in;font:inherit;col
       const stTxt = String(g('진행 현황') ?? '').trim(); let status = ST.findIndex(s => s === stTxt || s.replace(/[·\s]/g, '') === stTxt.replace(/[·\s]/g, '')); if (status < 0) status = /보류|거절/.test(stTxt) ? 5 : /업로드|완료/.test(stTxt) ? 4 : /발송/.test(stTxt) ? 3 : /협의/.test(stTxt) ? 2 : stTxt ? 1 : (urls.some(postKey) ? 4 : 1);
       if (urls.some(postKey) && status < 4) status = 4;
       const fee = Number(String(g('비용') ?? '').replace(/[^\d.]/g, ''));
-      out.push({line:n + 2, errs, doc:{pf, handle, name:String(g('이름·별칭') ?? '').trim(), campaign:String(g('캠페인·제품') ?? '').trim(), status, contact:ymdOf(g('연락일')), owner:String(g('담당자') ?? '').trim(), fee:fee || null, note:String(g('메모') ?? '').trim(), urls:urls.filter(u => postKey(u))}});
+      out.push({line:n + 2, errs, doc:{pf, handle, campaign:String(g('캠페인·제품') ?? '').trim(), status, contact:ymdOf(g('연락일')), owner:String(g('담당자') ?? '').trim(), fee:fee || null, note:String(g('메모') ?? '').trim(), urls:urls.filter(u => postKey(u))}});
     });
     return {rows:out};
   }
@@ -2322,7 +2322,7 @@ button.ctile{border:0;width:100%;text-align:left;cursor:zoom-in;font:inherit;col
   }
   async function downloadTemplate(){
     let X; try { X = await loadXlsx(); } catch (e) { return setState('양식을 만들지 못했어요. 인터넷 연결을 확인해 주세요.'); }
-    const ws = X.utils.aoa_to_sheet([XCOLS, ['인스타그램', 'twoslashfour_jp', '예시 크리에이터', '립칠러 1월 시딩', '연락 중', today(), '담당자 이름', 300000, '', '여기는 예시 줄이에요. 지우고 쓰세요.']]);
+    const ws = X.utils.aoa_to_sheet([XCOLS, ['인스타그램', 'twoslashfour_jp', '립칠러 1월 시딩', '연락 중', today(), '담당자 이름', 300000, '', '여기는 예시 줄이에요. 지우고 쓰세요.']]);
     ws['!cols'] = XCOLS.map(c => ({wch:c === '소재 링크' ? 46 : c === '메모' ? 30 : 16}));
     const wb = X.utils.book_new(); X.utils.book_append_sheet(wb, ws, '시딩');
     const info = X.utils.aoa_to_sheet([['항목', '쓰는 법'], ['플랫폼', '인스타그램 / 유튜브 / 틱톡 / X'], ['계정', '아이디나 프로필 링크'], ['진행 현황', ST.join(' / ')], ['연락일', '2026-12-21 처럼'], ['비용', '숫자만 (원)'], ['소재 링크', '게시물 링크. 여러 개면 줄바꿈이나 쉼표로 구분']]);
@@ -2433,7 +2433,6 @@ button.ctile{border:0;width:100%;text-align:left;cursor:zoom-in;font:inherit;col
       <div class="grid2">
         <label>플랫폼<select name="pf" data-logo>${Object.entries(PF).map(([k, v]) => `<option value="${k}"${r.pf === k ? ' selected' : ''}>${v[1]}</option>`).join('')}</select></label>
         <label>계정 (아이디 또는 프로필 링크)<input name="handle" required value="${esc(r.handle || '')}" placeholder="예: twoslashfour_jp"></label>
-        <label>이름·메모용 별칭<input name="name" value="${esc(r.name || '')}"></label>
         <label>캠페인·제품<select name="campaign" id="sd-fcamp"><option value="">선택 안 함</option>${(() => { const cs = allCamps(); if (!r.campaign && sd.camp !== 'all') r.campaign = sd.camp; return cs.map(c => `<option value="${esc(c)}"${r.campaign === c ? ' selected' : ''}>${esc(c)}</option>`).join(''); })()}<option value="__new">＋ 새 캠페인 추가…</option></select><input name="newcamp" id="sd-fnewcamp" placeholder="새 캠페인 이름" hidden></label>
         <label>진행 현황<select name="status">${ST.map((s, i) => `<option value="${i}"${(r.status ?? 0) === i ? ' selected' : ''}>${s}</option>`).join('')}</select></label>
         <label>연락일<input type="date" name="contact" value="${esc(r.contact || '')}"></label>
@@ -2457,7 +2456,7 @@ button.ctile{border:0;width:100%;text-align:left;cursor:zoom-in;font:inherit;col
       let campaign = v.campaign === '__new' ? String(v.newcamp || '').trim() : v.campaign;
       if (v.campaign === '__new' && !campaign) { $('sd-err').textContent = '새 캠페인 이름을 입력해 주세요.'; return; }
       if (campaign) await addCamp(campaign);
-      const doc = {pf:v.pf, handle, name:v.name.trim(), campaign, status:+v.status, contact:v.contact, owner:v.owner.trim(), fee:v.fee ? +v.fee : null, note:v.note.trim(),
+      const doc = {pf:v.pf, handle, name:r.name || '', campaign, status:+v.status, contact:v.contact, owner:v.owner.trim(), fee:v.fee ? +v.fee : null, note:v.note.trim(),
         posts:urls.map(u => old.get(u) || {url:u, at:today()}), created:r.created || new Date().toISOString(), updated:new Date().toISOString()};
       if (doc.posts.length && doc.status < 4) doc.status = 4;
       try { const ref = isNew ? db.collection('seeding').doc() : db.doc('seeding/' + r.id); await ref.set(doc); dlg.close(); }
