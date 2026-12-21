@@ -133,7 +133,7 @@
      "views": null,
      "likes": null,
      "comments": 1,
-     "followers": 947
+     "followers": 946
     }
    ],
    "account": "mariyuna03",
@@ -154,7 +154,7 @@
      "views": null,
      "likes": 14,
      "comments": 0,
-     "followers": 3569
+     "followers": 3570
     }
    ],
    "account": "kazuuue_lin",
@@ -301,7 +301,7 @@
      "views": null,
      "likes": 11,
      "comments": 0,
-     "followers": 3569
+     "followers": 3570
     }
    ],
    "account": "kazuuue_lin",
@@ -931,7 +931,7 @@
      "views": 713952,
      "likes": 67139,
      "comments": 68,
-     "followers": 225996
+     "followers": 225995
     }
    ],
    "account": "me_.3ll",
@@ -952,7 +952,7 @@
      "views": 5209,
      "likes": 67,
      "comments": 0,
-     "followers": 15934
+     "followers": 15940
     }
    ],
    "account": "___t0x._",
@@ -1099,7 +1099,7 @@
      "views": 32392,
      "likes": 626,
      "comments": 0,
-     "followers": 53384
+     "followers": 53385
     }
    ],
    "account": "yqoo._",
@@ -1141,7 +1141,7 @@
      "views": 15521,
      "likes": null,
      "comments": 4,
-     "followers": 49048
+     "followers": 49046
     }
    ],
    "account": "imusuka_",
@@ -1162,7 +1162,7 @@
      "views": 605785,
      "likes": 11525,
      "comments": 16,
-     "followers": 110518
+     "followers": 110517
     }
    ],
    "account": "mmh_0o",
@@ -1225,7 +1225,7 @@
      "views": 19537,
      "likes": 206,
      "comments": 1,
-     "followers": 34181
+     "followers": 34182
     }
    ],
    "account": "_2525_neko",
@@ -1246,7 +1246,7 @@
      "views": 634686,
      "likes": 4569,
      "comments": 2,
-     "followers": 22882
+     "followers": 22886
     }
    ],
    "account": "sora_1109",
@@ -1309,7 +1309,7 @@
      "views": 8867,
      "likes": 122,
      "comments": 2,
-     "followers": 21169
+     "followers": 21170
     }
    ],
    "account": "blue_moon.121",
@@ -1330,7 +1330,7 @@
      "views": 13575,
      "likes": null,
      "comments": 4,
-     "followers": 42806
+     "followers": 42813
     }
    ],
    "account": "mizuta_ayami",
@@ -1372,7 +1372,7 @@
      "views": 107655,
      "likes": 2483,
      "comments": 14,
-     "followers": 110518
+     "followers": 110517
     }
    ],
    "account": "mmh_0o",
@@ -1393,7 +1393,7 @@
      "views": 15591,
      "likes": null,
      "comments": 2,
-     "followers": 22882
+     "followers": 22886
     }
    ],
    "account": "sora_1109",
@@ -1414,7 +1414,7 @@
      "views": 456163,
      "likes": 22409,
      "comments": 11,
-     "followers": 141224
+     "followers": 141222
     }
    ],
    "account": "s_oo0gh",
@@ -1456,7 +1456,7 @@
      "views": 23319,
      "likes": 392,
      "comments": 0,
-     "followers": 53384
+     "followers": 53385
     }
    ],
    "account": "yqoo._",
@@ -1467,21 +1467,21 @@
  "source": "apify",
  "followers": {
   "merci_yuni": 2295,
-  "imusuka_": 49048,
-  "_2525_neko": 34181,
+  "imusuka_": 49046,
+  "_2525_neko": 34182,
   "ss_0390": 99456,
-  "yqoo._": 53384,
+  "yqoo._": 53385,
   "hideko.nkd": 10172,
-  "mmh_0o": 110518,
+  "mmh_0o": 110517,
   "ouchieigo_harunokiroku": 10159,
-  "mizuta_ayami": 42806,
+  "mizuta_ayami": 42813,
   "kaki_chan0723": 2963,
   "aisuchan_ss": 25041,
-  "sora_1109": 22882,
-  "me_.3ll": 225996,
+  "sora_1109": 22886,
+  "me_.3ll": 225995,
   "saennukirarinpa": 1852,
   "a.mi_oshi_": 1442,
-  "mariyuna03": 947,
+  "mariyuna03": 946,
   "n.a.m.i__k": 8546,
   "myfavo_gram": 2476,
   "cosme_ayaka": 3232,
@@ -1505,13 +1505,13 @@
   "yuko.s.44": 3099,
   "c_u.xx02": 3597,
   "urara1204": 29746,
-  "s_oo0gh": 141224,
+  "s_oo0gh": 141222,
   "yosh1no.2nd": 3038,
   "sweetfairy_kumi": 3017,
   "uitaem": 60633,
   "yukka1111": 12758,
-  "___t0x._": 15934,
-  "blue_moon.121": 21169,
+  "___t0x._": 15940,
+  "blue_moon.121": 21170,
   "91_nakauuuuu_27": 1165,
   "iii_vii_iii": 2063,
   "www0373": 14794,
@@ -1524,8 +1524,8 @@
   "tmilk1128a": 1974,
   "yulch2006": 1943,
   "maru.nail365": 2549,
-  "kazuuue_lin": 3569,
+  "kazuuue_lin": 3570,
   "rioringram_": 55862
  },
- "updatedAt": "2026-12-21T01:32:10.291Z"
+ "updatedAt": "2026-12-21T01:58:02.309Z"
 }
