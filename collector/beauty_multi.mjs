@@ -89,9 +89,14 @@ async function x(cfg, wk) {
   const followers = {}, pics = {};
   const day = t => new Date(t).toISOString().slice(0, 10);
   const terms = (cfg.xQueries || ['コスメ min_faves:100', 'メイク min_faves:100', '韓国コスメ min_faves:50'])
-    .map(q => `${q} since:${day(wk.from + 9 * 3600e3)} until:${day(wk.to + 9 * 3600e3)} -filter:retweets -filter:replies lang:ja`);
+    .map(q => `${q} since:${day(wk.from + 9 * 3600e3)} until:${day(wk.to + 9 * 3600e3)} -filter:retweets`);
   try {
-    const got = await runActor('apidojo~tweet-scraper', { searchTerms: terms, sort: 'Latest', maxItems: cfg.xMax || 150 });
+    // 무료 플랜은 한 번에 검색어 하나만 결과를 줘서 검색어마다 따로 돌린다
+    const got = [];
+    for (const term of terms) {
+      try { got.push(...(await runActor('apidojo~tweet-scraper', { searchTerms: [term], sort: 'Latest', maxItems: Math.ceil((cfg.xMax || 150) / terms.length) }))); }
+      catch (e) { console.error(`X "${term}" 실패: ${e.message}`); }
+    }
     const seen = new Set();
     const items = got.filter(t => t.id && !t.noResults && !seen.has(t.id) && seen.add(t.id)).filter(t => { const d = Date.parse(t.createdAt || ''); return d >= wk.from && d < wk.to; }).map(t => {
       const h = t.author?.userName || '';
