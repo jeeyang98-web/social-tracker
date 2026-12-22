@@ -58,6 +58,7 @@ export async function runActor(actor, input, { maxWaitMin = 15 } = {}) {
 function due(post, rec) {
   if (!rec?.history?.length) return true;
   if (rec.history.at(-1).date === today) return false;
+  if (rec.img === undefined) return true;   // 미리보기 이미지를 아직 안 받은 게시물은 한 번 더 잰다
   const t = Date.parse(post.date || rec.publishedAt || '');
   if (Number.isFinite(t) && Date.now() - t < DAILY_WINDOW_DAYS * 86400e3) return true;
   return isMonday;
@@ -114,6 +115,8 @@ async function instagram(keywords, collab) {
         entry.account = m.ownerUsername || p.account;
         entry.publishedAt = m.timestamp || entry.publishedAt;
         entry.type = m.productType || m.type || entry.type;
+        entry.img = m.displayUrl || m.images?.[0] || entry.img || '';
+        entry.text = Array.from(String(m.caption || '').replace(/\s+/g, ' ').trim()).slice(0, 200).join('') || entry.text || '';
         pushHistory(entry, {
           views: num(m.videoPlayCount ?? m.videoViewCount),
           likes: num(m.likesCount) != null && m.likesCount >= 0 ? m.likesCount : null,   // 좋아요 숨김이면 -1
@@ -174,6 +177,8 @@ async function tiktok(collab) {
         if (!m) { console.error(`틱톡 못 찾음: ${p.url}`); return; }
         const entry = (data.posts[p.url] ??= { history: [] });
         entry.id = String(m.id); entry.account = m.authorMeta?.name || p.account; entry.publishedAt = m.createTimeISO || entry.publishedAt;
+        entry.img = m.videoMeta?.coverUrl || m.covers?.[0] || entry.img || '';
+        entry.text = Array.from(String(m.text || '').replace(/\s+/g, ' ').trim()).slice(0, 200).join('') || entry.text || '';
         pushHistory(entry, {
           views: num(m.playCount), likes: num(m.diggCount), comments: num(m.commentCount) ?? 0,
           shares: num(m.shareCount) ?? 0, saves: num(m.collectCount), followers: num(m.authorMeta?.fans),
@@ -224,6 +229,9 @@ async function x(keywords, collab) {
         if (!m) { console.error(`X 못 찾음: ${p.url}`); continue; }
         const entry = (data.posts[id] ??= { history: [] });
         entry.publishedAt = m.createdAt || entry.publishedAt; entry.account = m.author?.userName || p.account;
+        const media = m.extendedEntities?.media?.[0] || m.entities?.media?.[0] || m.media?.[0];
+        entry.img = media?.media_url_https || (typeof media === 'string' ? media : null) || entry.img || '';
+        entry.text = Array.from(String(m.fullText || m.text || '').replace(/\s+/g, ' ').trim()).slice(0, 200).join('') || entry.text || '';
         pushHistory(entry, {
           views: num(m.viewCount), likes: num(m.likeCount) ?? 0, comments: num(m.replyCount) ?? 0,
           shares: (num(m.retweetCount) ?? 0) + (num(m.quoteCount) ?? 0), saves: num(m.bookmarkCount),

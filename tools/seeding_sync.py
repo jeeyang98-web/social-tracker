@@ -4,7 +4,7 @@
    그러면 매일 수집기가 협업 게시물과 똑같이 성과를 잰다.
 2) python3 tools/seeding_sync.py metrics <시딩 문서 폴더> <출력 파일>
    수집된 최신 성과를 소재키(yt:/ig:/tt:/x:)별로 모아 seeding_metrics 에 쓸 batch 파일을 만든다."""
-import json, re, sys, glob, os
+import base64, os, json, re, sys, glob, os
 
 def load(p, fb):
     try:
@@ -68,6 +68,11 @@ def cmd_metrics(folder, out):
                 continue
             m = {'views': h.get('views'), 'likes': h.get('likes'), 'comments': h.get('comments'), 'shares': h.get('shares'), 'at': h.get('date'), 'publishedAt': (e or {}).get('publishedAt')}
             m = {a: b for a, b in m.items() if b is not None}
+            if (e or {}).get('text'):
+                m['text'] = e['text']
+            tf = f"docs/data/thumbs/c_{pre}_{i}.jpg"
+            if os.path.exists(tf):
+                m['thumb'] = 'data:image/jpeg;base64,' + base64.b64encode(open(tf, 'rb').read()).decode()
             # 날짜별 추이 그래프용 기록 (최근 120일)
             m['history'] = [{a: b for a, b in {'d': x.get('date'), 'v': x.get('views'), 'l': x.get('likes'), 'c': x.get('comments')}.items() if b is not None} for x in (e.get('history') or [])[-120:]]
             writes.append({'op': 'set', 'collection': 'seeding_metrics', 'doc_id': k, 'data': m})

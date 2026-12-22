@@ -64,7 +64,7 @@ async function countHashtag(igId, tag, day, data) {
 async function findAccountMedia(igId, username, codes, oldest) {
   const found = {}; let after = null, followers = null;
   for (let page = 0; page < MAX_MEDIA_PAGES && Object.keys(found).length < codes.size; page++) {
-    const media = `media.limit(50)${after ? `.after(${after})` : ''}{permalink,timestamp,like_count,comments_count,media_product_type}`;
+    const media = `media.limit(50)${after ? `.after(${after})` : ''}{permalink,timestamp,like_count,comments_count,media_product_type,media_type,media_url,caption}`;
     const r = await call(`/${igId}`, { fields: `business_discovery.username(${username}){followers_count,${media}}` });
     const bd = r.business_discovery;
     followers = bd.followers_count ?? followers;
@@ -117,6 +117,8 @@ async function main() {
         const entry = (data.posts[code] ??= { account: username, publishedAt: m.timestamp, type: m.media_product_type, history: [] });
         entry.history = entry.history.filter(h => h.date !== today);
         entry.history.push({ date: today, likes: m.like_count ?? null, comments: m.comments_count ?? 0, followers });
+        if (m.media_type !== 'VIDEO' && m.media_url) entry.img = m.media_url; else entry.img ??= '';
+        if (m.caption) entry.text = Array.from(String(m.caption).replace(/\s+/g, ' ').trim()).slice(0, 200).join('');
       }
       const missing = [...codes].filter(c => !found[c]);
       console.log(`@${username}: ${Object.keys(found).length}/${codes.size}개 찾음${missing.length ? ` (못 찾음: ${missing.join(', ')})` : ''}`);

@@ -22,6 +22,30 @@ for w in data.get('weeks', []):
             fail += 1
 print(f'썸네일 {ok}개 저장, {fail}개 실패')
 
+# 협업·시딩 게시물 미리보기 (docs/data/thumbs/c_<플랫폼>_<번호>.jpg, 키는 시딩 관리의 소재 키와 같다)
+ok = fail = 0
+for name, pre in (('instagram', 'ig'), ('x', 'x'), ('tiktok', 'tt')):
+    try:
+        posts = json.load(open(f'docs/data/{name}.json', encoding='utf-8')).get('posts', {})
+    except Exception:
+        continue
+    for k, e in posts.items():
+        i = str(e.get('id') or k) if pre == 'tt' else k
+        if pre == 'tt' and not i.isdigit():
+            continue
+        path = f"{D}/c_{pre}_{i}.jpg"
+        if os.path.exists(path) or not e.get('img'):
+            continue
+        try:
+            req = urllib.request.Request(e['img'], headers={'User-Agent': 'Mozilla/5.0'})
+            im = Image.open(io.BytesIO(urllib.request.urlopen(req, timeout=20).read())).convert('RGB')
+            im.thumbnail((200, 250))
+            im.save(path, 'JPEG', quality=62, optimize=True)
+            ok += 1
+        except Exception:
+            fail += 1
+print(f'협업 게시물 미리보기 {ok}개 저장, {fail}개 실패')
+
 # 프로필 사진 (collector/avatars.mjs 가 받은 주소)
 A = 'docs/data/avatars'
 os.makedirs(A, exist_ok=True)
