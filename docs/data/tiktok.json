@@ -20,11 +20,22 @@
      "shares": 5,
      "saves": 77,
      "followers": 170600
+    },
+    {
+     "date": "2026-12-22",
+     "views": 24800,
+     "likes": 618,
+     "comments": 7,
+     "shares": 5,
+     "saves": 77,
+     "followers": 170600
     }
    ],
    "id": "7678299995375701256",
    "account": "bibi000118",
-   "publishedAt": "2026-08-26T11:25:36.000Z"
+   "publishedAt": "2026-08-26T11:25:36.000Z",
+   "img": "https://p19-common-sign.tiktokcdn-us.com/tos-alisg-p-0037/o4vVkYZanBz6yBTBMdEMIOllXo7SaoAiCIpAi~tplv-tiktokx-origin.image?dr=9636&x-expires=1798088400&x-signature=ySDHyelt8nLLqjqHYq5inw4sPEI%3D&t=4d5b0474&ps=13740610&shp=81f88b70&shcp=43f4a2f9&idc=useast8",
+   "text": "パウダーチークなのにラメが入っててるからじゅわっとツヤッと多幸感爆発するtsfの新作チーク( ᵒ̴̶̷̥́◡ ᵒ̴̶̷̣̥̀⸝⸝)💕 Qoo10で8/28 17:00 ~ 8/29までの期間限定でさらに100円OFFになるみたい👼🏻 ぜひみんなもチェックしてね🫶🏻 @two slash four #トゥースラッシュフォー #韓国コスメ #PR"
   },
   "https://vt.tiktok.com/ZSVVGyKyG/": {
    "history": [
@@ -45,13 +56,24 @@
      "shares": 30,
      "saves": 497,
      "followers": 440100
+    },
+    {
+     "date": "2026-12-22",
+     "views": 145000,
+     "likes": 5555,
+     "comments": 23,
+     "shares": 30,
+     "saves": 499,
+     "followers": 440400
     }
    ],
    "id": "7678319365665656072",
    "account": "___ky0.o",
-   "publishedAt": "2026-08-26T12:40:48.000Z"
+   "publishedAt": "2026-08-26T12:40:48.000Z",
+   "img": "https://p19-common-sign.tiktokcdn-us.com/tos-alisg-p-0037/ognO61G5iWn2Ai7aAEqImwA3ynSRAqBzCItfIo~tplv-tiktokx-origin.image?dr=9636&x-expires=1798088400&x-signature=OF%2FjY7fJlrdcrKmByeDxx94%2FmA4%3D&t=4d5b0474&ps=13740610&shp=81f88b70&shcp=43f4a2f9&idc=useast5",
+   "text": "🍃🧸autumn makeup 🍂🍐 @two slash four #twoslashfour #ツースラッシュフォー #韓国コスメティック #オールオーバーフェイスブラシ#PR"
   }
  },
  "source": "apify",
- "updatedAt": "2026-12-22T02:09:03.796Z"
+ "updatedAt": "2026-12-22T05:40:53.349Z"
 }
