@@ -317,15 +317,18 @@
    "history": [
     {
      "date": "2026-12-22",
-     "views": 1457,
-     "likes": 80,
+     "views": 1480,
+     "likes": 81,
      "comments": 0,
-     "shares": 31,
+     "shares": 32,
      "saves": 2
     }
    ],
-   "publishedAt": "2026-12-18T11:50:32.000Z",
-   "account": "yupicosmeolchan"
+   "publishedAt": "Fri Dec 18 11:50:32 +0000 2026",
+   "account": "yupicosmeolchan",
+   "img": "https://pbs.twimg.com/media/HZ0cEKMbIAEqHp6.jpg",
+   "imgByUrl": true,
+   "text": "プロのメイクテクニックをデイリーに🪄 #PR どちらも繊細なカラーだけどしっかり発色。仕上がりはナチュラルで上品。本当に使いやすくてびっくり！ TWO SLASH FOUR 韓国の人気メイクアップアーティスト、RISABAEが手掛けるコスメブランド。 💎ALL OVER FACE BLUSH VANILLA CRUSH https://t.co/qzOt6VXWer"
   },
   "2133908848641819013": {
    "history": [
@@ -410,15 +413,18 @@
    "history": [
     {
      "date": "2026-12-22",
-     "views": 1089,
-     "likes": 127,
+     "views": 1190,
+     "likes": 138,
      "comments": 1,
      "shares": 11,
      "saves": 1
     }
    ],
-   "publishedAt": "2026-12-21T02:42:57.000Z",
-   "account": "sukinamono_1998"
+   "publishedAt": "Mon Dec 21 02:42:57 +0000 2026",
+   "account": "sukinamono_1998",
+   "img": "https://pbs.twimg.com/media/HaB62V5bgAAGpTJ.jpg",
+   "imgByUrl": true,
+   "text": "【PR】 韓国の人気クリエイターメイクアップアーティスト RISABAE(@risabae_art)先生のビューティーブランド TWOSLASHFOUR(@twoslashfour_jp ) 🩷オールオーバーフェイスブラッシュ カラー : DAWN PINK 🍋フラッシュスポットコンシーラー チークはラベンダー系のミュートカラー！ https://t.co/i0zPyEMTmU"
   },
   "2122206156202602566": {
    "history": [
@@ -557,8 +563,8 @@
    "history": [
     {
      "date": "2026-12-22",
-     "views": 949,
-     "likes": 118,
+     "views": 975,
+     "likes": 119,
      "comments": 1,
      "shares": 11,
      "saves": 0
@@ -566,8 +572,9 @@
    ],
    "publishedAt": "2026-12-21T04:53:25.000Z",
    "account": "aykkakm_z",
-   "img": "",
-   "text": "#PR TWO SLASH FOU様@twoslashfour_jp からいただきました‼️ 可愛いコスメ達で華やかなメイクに💖 🎀オールオーバーフェイスブラッシュ 華やかなカラーと煌めくグリッターのスパンコールクラッシュラインからCHERRY CRASH、 続 #TWOSLASHFOUR #RISABAE #チーク #コンシーラー #韓国コスメ https://t.co/xpUC4qSOOj"
+   "img": "https://pbs.twimg.com/media/HaCZRD9aYAAjyYS.jpg",
+   "text": "#PR TWO SLASH FOU様@twoslashfour_jp からいただきました‼️ 可愛いコスメ達で華やかなメイクに💖 🎀オールオーバーフェイスブラッシュ 華やかなカラーと煌めくグリッターのスパンコールクラッシュラインからCHERRY CRASH、 続 #TWOSLASHFOUR #RISABAE #チーク #コンシーラー #韓国コスメ https://t.co/xpUC4qSOOj",
+   "imgByUrl": true
   },
   "2134782419098362235": {
    "history": [
@@ -786,5 +793,5 @@
   }
  },
  "source": "apify",
- "updatedAt": "2026-12-22T07:52:41.502Z"
+ "updatedAt": "2026-12-22T08:41:47.772Z"
 }
