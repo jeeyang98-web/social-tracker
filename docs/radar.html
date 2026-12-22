@@ -441,6 +441,7 @@ button.ctile{border:0;width:100%;text-align:left;cursor:zoom-in;font:inherit;col
 .sdtip{position:absolute;pointer-events:none;background:var(--fg);color:var(--bg);font-size:12px;padding:6px 8px;border-radius:6px;white-space:nowrap;transform:translate(-50%,-110%);font-variant-numeric:tabular-nums}
 .sdtip[hidden]{display:none}
 .cbars{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.cbars li.cb-wait b{color:var(--muted)}.cbars li.cb-wait .cb-v{color:var(--muted);font-weight:500;font-size:12px}
 .cbars li{display:grid;grid-template-columns:22px minmax(140px,260px) 1fr 84px;align-items:center;gap:12px;padding:8px 10px;border-radius:10px}
 .cbars li:hover{background:var(--accent-soft)}
 .cb-rk{font-family:var(--mono);font-size:11.5px;color:var(--muted);text-align:center}
@@ -2489,15 +2490,19 @@ button.ctile{border:0;width:100%;text-align:left;cursor:zoom-in;font:inherit;col
     const st = campStats(), name = {v:'조회수', e:'반응(좋아요+댓글)', cpv:'조회당 비용(원)'}[cmpMetric];
     $('sd-cmptbl').innerHTML = '<thead><tr><th>캠페인</th><th class="num">인플루언서</th><th class="num">소재</th><th class="num">성과 수집</th><th class="num">조회수</th><th class="num">반응</th><th class="num">비용</th><th class="num">조회당 비용</th></tr></thead><tbody>' +
       st.map(o => `<tr><td>${esc(o.c)}</td><td class="num">${o.n}</td><td class="num">${o.posts}</td><td class="num">${o.measured}</td><td class="num">${fmt(o.v)}</td><td class="num">${fmt(o.e)}</td><td class="num">${o.fee ? fmt(o.fee) : '-'}</td><td class="num">${o.cpv != null ? o.cpv.toFixed(1) + '원' : '-'}</td></tr>`).join('') + '</tbody>';
-    const data = st.filter(o => cmpMetric === 'cpv' ? o.cpv != null && o.feeM > 0 : cmpMetric === 'v' ? o.v > 0 : o.measured).map(o => ({c:o.c, val:o[cmpMetric], o})).sort((a, b) => cmpMetric === 'cpv' ? a.val - b.val : b.val - a.val);
+    const has = o => cmpMetric === 'cpv' ? o.cpv != null && o.feeM > 0 : cmpMetric === 'v' ? o.v > 0 : o.measured;
+    const data = st.filter(has).map(o => ({c:o.c, val:o[cmpMetric], o})).sort((a, b) => cmpMetric === 'cpv' ? a.val - b.val : b.val - a.val);
+    const wait = st.filter(o => !has(o));
     const nb = rows.filter(r => !r.campaign).length;
     $('sd-cmpsub').textContent = (cmpMetric === 'cpv' ? '비용을 입력했고 조회수가 수집된 인플루언서만 계산해요. 낮을수록 효율이 좋아요.' : '성과가 수집된 소재 기준이에요.') + (nb ? ` 캠페인이 비어 있는 ${nb}명은 비교에서 뺐어요.` : '');
-    if (!data.length) { el.innerHTML = `<p class="empty">${rows.length ? (cmpMetric === 'cpv' ? '비용과 조회수가 함께 있는 캠페인이 아직 없어요.' : '아직 성과가 수집된 소재가 없어요. 소재 링크를 넣으면 다음 자동 수집 뒤 여기에 나와요.') : '인플루언서를 추가하면 캠페인별 성과가 여기에 나와요.'}</p>`; return; }
-    const max = Math.max(...data.map(d => d.val)) || 1;
+    if (!data.length && !wait.length) { el.innerHTML = `<p class="empty">${rows.length ? (cmpMetric === 'cpv' ? '비용과 조회수가 함께 있는 캠페인이 아직 없어요.' : '아직 성과가 수집된 소재가 없어요. 소재 링크를 넣으면 다음 자동 수집 뒤 여기에 나와요.') : '인플루언서를 추가하면 캠페인별 성과가 여기에 나와요.'}</p>`; return; }
+    const max = Math.max(0, ...data.map(d => d.val)) || 1;
     el.innerHTML = `<ol class="cbars" aria-label="캠페인별 ${name}">` + data.map((d, i) => {
       const lab = cmpMetric === 'cpv' ? d.val.toFixed(1) + '원' : fmt(Math.round(d.val)), pct = Math.max(d.val / max * 100, 1.5);
       return `<li title="${esc(`${d.c} · ${name} ${lab}`)}"><span class="cb-rk">${i + 1}</span><div class="cb-nm"><b>${esc(d.c)}</b><small>인플루언서 ${d.o.n}명 · 성과 수집 소재 ${d.o.measured}개</small></div>
-        <div class="cb-tr"><span style="width:${pct}%"></span></div><span class="cb-v">${lab}</span></li>`; }).join('') + '</ol>';
+        <div class="cb-tr"><span style="width:${pct}%"></span></div><span class="cb-v">${lab}</span></li>`; }).join('') +
+      wait.map(o => { const why = !o.posts ? '소재 링크를 아직 안 넣었어요' : !o.measured ? `소재 ${o.posts}개 · 다음 자동 수집 때 성과가 들어와요` : '비용이 입력되지 않았어요';
+        return `<li class="cb-wait" title="${esc(`${o.c} · ${why}`)}"><span class="cb-rk">-</span><div class="cb-nm"><b>${esc(o.c)}</b><small>인플루언서 ${o.n}명 · ${why}</small></div><div class="cb-tr"></div><span class="cb-v">성과 없음</span></li>`; }).join('') + '</ol>';
     void bindTip;
   }
   function bindTip(el){
