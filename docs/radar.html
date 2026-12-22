@@ -50,6 +50,7 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .chip[aria-pressed="false"]{color:var(--faint);background:transparent}
 .chip[aria-pressed="false"] .dot{opacity:.3}
 .box{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.box[hidden]{display:none}
 .scroll{overflow-x:auto}
 table{border-collapse:collapse;width:100%;font-size:13px}
 th{font-weight:600;color:var(--muted);text-align:left;font-size:12px;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
@@ -2441,8 +2442,9 @@ button.ctile{border:0;width:100%;text-align:left;cursor:zoom-in;font:inherit;col
   function openCampEdit(){
     const dlg = $('sd-dlg'); dlg.dataset.id = '';
     const draw = () => { const cs = allCamps(); const cn = c => rows.filter(r => r.campaign === c).length;
-      dlg.innerHTML = `<form method="dialog" id="sd-cform"><h2 style="margin:0">캠페인 편집</h2><p class="sub">이름을 바꾸면 그 캠페인에 들어 있는 인플루언서도 함께 바뀌어요. 삭제하면 캠페인만 지워지고 인플루언서는 남아요(캠페인 칸이 비어요).</p>
+      dlg.innerHTML = `<form method="dialog" id="sd-cform"><h2 style="margin:0">캠페인 편집</h2><p class="sub">이름을 바꾸면 그 캠페인에 들어 있는 인플루언서도 함께 바뀌어요. 삭제할 때 그 캠페인의 인플루언서도 같이 지울지, 캠페인만 지우고 인플루언서는 남길지 고를 수 있어요.</p>
         ${cs.length ? `<div style="display:flex;flex-direction:column;gap:8px">${cs.map((c, i) => `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><input data-ci="${i}" value="${esc(c)}" aria-label="${esc(c)} 이름" style="flex:1;min-width:160px;font:inherit;font-size:13.5px;color:var(--fg);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px 10px"><span class="sdmeta" style="min-width:44px">${cn(c)}명</span><button type="button" class="gbtn ghost" data-sdcren="${i}">이름 저장</button><button type="button" class="gbtn danger" data-sdcdel="${i}">삭제</button></div>`).join('')}</div>` : '<p class="empty">아직 캠페인이 없어요.</p>'}
+        ${(nb => nb ? `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px;padding-top:12px;border-top:1px dashed var(--line)"><span style="flex:1;min-width:160px;font-size:13.5px;color:var(--muted)">캠페인 없음 <small>(캠페인을 삭제하고 남은 인플루언서)</small></span><span class="sdmeta" style="min-width:44px">${nb}명</span><button type="button" class="gbtn danger" data-sdcorph>${nb}명 삭제</button></div>` : '')(rows.filter(r => !r.campaign).length)}
         <p class="sub" id="sd-cerr" role="alert"></p>
         <div id="sd-cwarn" class="box" role="alertdialog" aria-labelledby="sd-cwarn-t" hidden style="border-color:var(--warn);background:var(--warn-soft)"><b id="sd-cwarn-t" style="color:var(--warn)">저장하지 않은 이름이 있어요</b><p class="sub" id="sd-cwarn-l"></p><div class="acts"><button type="button" class="gbtn ghost" data-sdcforce>저장하지 않고 닫기</button><button type="button" class="gbtn" data-sdcback>돌아가서 저장하기</button></div></div>
         <div class="acts"><button type="button" class="gbtn ghost" data-sdcclose>닫기</button></div></form>`;
@@ -2463,6 +2465,11 @@ button.ctile{border:0;width:100%;text-align:left;cursor:zoom-in;font:inherit;col
     await Promise.all(Array.from({length:Math.min(8, q.length)}, async () => { for (let r; (r = q.shift());) { const {id, ...b} = r; try { await db.doc('seeding/' + id).set(b); } catch (e) { fail++; } } }));
     return fail;
   }
+  async function delRows(hit){
+    const ids = new Set(hit.map(r => r.id)); rows = rows.filter(r => !ids.has(r.id)); let fail = 0; const q = hit.slice();
+    await Promise.all(Array.from({length:Math.min(8, q.length)}, async () => { for (let r; (r = q.shift());) { try { await db.doc('seeding/' + r.id).delete(); } catch (e) { fail++; } } }));
+    return fail;
+  }
   async function saveMeta(list){ campMeta = list; try { await db.doc('seeding_meta/campaigns').set({list}); return true; } catch (e) { return false; } }
   // ---------- 그래프 ----------
   const SVGNS = 'http://www.w3.org/2000/svg';
@@ -2471,7 +2478,7 @@ button.ctile{border:0;width:100%;text-align:left;cursor:zoom-in;font:inherit;col
   let cmpMetric = 'v';
   function campStats(){
     const by = new Map();
-    for (const r of rows) { const c = r.campaign || '캠페인 없음'; const o = by.get(c) || {c, n:0, posts:0, measured:0, v:0, e:0, fee:0, feeM:0}; o.n++; o.fee += r.fee || 0;
+    for (const r of rows) { if (!r.campaign) continue; const c = r.campaign; const o = by.get(c) || {c, n:0, posts:0, measured:0, v:0, e:0, fee:0, feeM:0}; o.n++; o.fee += r.fee || 0;
       let mv = 0; for (const p of r.posts || []) { o.posts++; const m = mets[postKey(p.url)]; if (m) { o.measured++; o.v += m.views || 0; mv += m.views || 0; o.e += (m.likes || 0) + (m.comments || 0); } }
       if (mv) o.feeM += r.fee || 0; by.set(c, o); }
     return [...by.values()].map(o => ({...o, cpv:o.v ? o.feeM / o.v : null}));
@@ -2483,7 +2490,8 @@ button.ctile{border:0;width:100%;text-align:left;cursor:zoom-in;font:inherit;col
     $('sd-cmptbl').innerHTML = '<thead><tr><th>캠페인</th><th class="num">인플루언서</th><th class="num">소재</th><th class="num">성과 수집</th><th class="num">조회수</th><th class="num">반응</th><th class="num">비용</th><th class="num">조회당 비용</th></tr></thead><tbody>' +
       st.map(o => `<tr><td>${esc(o.c)}</td><td class="num">${o.n}</td><td class="num">${o.posts}</td><td class="num">${o.measured}</td><td class="num">${fmt(o.v)}</td><td class="num">${fmt(o.e)}</td><td class="num">${o.fee ? fmt(o.fee) : '-'}</td><td class="num">${o.cpv != null ? o.cpv.toFixed(1) + '원' : '-'}</td></tr>`).join('') + '</tbody>';
     const data = st.filter(o => cmpMetric === 'cpv' ? o.cpv != null && o.feeM > 0 : cmpMetric === 'v' ? o.v > 0 : o.measured).map(o => ({c:o.c, val:o[cmpMetric], o})).sort((a, b) => cmpMetric === 'cpv' ? a.val - b.val : b.val - a.val);
-    $('sd-cmpsub').textContent = cmpMetric === 'cpv' ? '비용을 입력했고 조회수가 수집된 인플루언서만 계산해요. 낮을수록 효율이 좋아요.' : '성과가 수집된 소재 기준이에요.';
+    const nb = rows.filter(r => !r.campaign).length;
+    $('sd-cmpsub').textContent = (cmpMetric === 'cpv' ? '비용을 입력했고 조회수가 수집된 인플루언서만 계산해요. 낮을수록 효율이 좋아요.' : '성과가 수집된 소재 기준이에요.') + (nb ? ` 캠페인이 비어 있는 ${nb}명은 비교에서 뺐어요.` : '');
     if (!data.length) { el.innerHTML = `<p class="empty">${rows.length ? (cmpMetric === 'cpv' ? '비용과 조회수가 함께 있는 캠페인이 아직 없어요.' : '아직 성과가 수집된 소재가 없어요. 소재 링크를 넣으면 다음 자동 수집 뒤 여기에 나와요.') : '인플루언서를 추가하면 캠페인별 성과가 여기에 나와요.'}</p>`; return; }
     const max = Math.max(...data.map(d => d.val)) || 1;
     el.innerHTML = `<ol class="cbars" aria-label="캠페인별 ${name}">` + data.map((d, i) => {
@@ -2604,12 +2612,20 @@ button.ctile{border:0;width:100%;text-align:left;cursor:zoom-in;font:inherit;col
       const job = Promise.all([saveMeta(list), retagCamp(from, to)]); dlg._draw(); render(); $('sd-cerr').textContent = '바꾸는 중…';
       const [ok, fail] = await job;
       setTimeout(() => { dlg._draw(); $('sd-cerr').textContent = !ok || fail ? '일부를 저장하지 못했어요. 편집 권한을 확인해 주세요.' : `"${from}" 이름을 "${to}"로 바꿨어요.`; render(); }, 50); }
-    else if (d.sdcdel) { const dlg = $('sd-dlg'), name = dlg._camps[+d.sdcdel], n = rows.filter(r => r.campaign === name).length;
-      if (!t.dataset.armed) { t.dataset.armed = '1'; t.textContent = n ? `${n}명 캠페인 비우고 삭제` : '한 번 더 누르면 삭제'; return; }
-      t.disabled = true; const list = allCamps().filter(c => c !== name); if (sd.camp === name) sd.camp = 'all';
-      const job = Promise.all([saveMeta(list), retagCamp(name, '')]); dlg._draw(); render(); $('sd-cerr').textContent = '삭제하는 중…';
+    else if (d.sdcdel) { const dlg = $('sd-dlg'), i = d.sdcdel, name = dlg._camps[+i], n = rows.filter(r => r.campaign === name).length;
+      if (!t.dataset.armed) { t.dataset.armed = '1';
+        if (n) { t.outerHTML = `<button type="button" class="gbtn danger" data-sdcdel="${i}" data-armed="1" data-withrows="1">인플루언서 ${n}명도 함께 삭제</button><button type="button" class="gbtn ghost" data-sdcdel="${i}" data-armed="1">캠페인만 삭제</button>`; }
+        else t.textContent = '한 번 더 누르면 삭제';
+        return; }
+      const withRows = !!t.dataset.withrows; t.disabled = true; const list = allCamps().filter(c => c !== name); if (sd.camp === name) sd.camp = 'all';
+      const job = Promise.all([saveMeta(list), withRows ? delRows(rows.filter(r => r.campaign === name)) : retagCamp(name, '')]); dlg._draw(); render(); $('sd-cerr').textContent = '삭제하는 중…';
       const [ok, fail] = await job;
-      setTimeout(() => { dlg._draw(); $('sd-cerr').textContent = !ok || fail ? '일부를 지우지 못했어요. 편집 권한을 확인해 주세요.' : `"${name}" 캠페인을 삭제했어요.`; render(); }, 50); }
+      setTimeout(() => { dlg._draw(); $('sd-cerr').textContent = !ok || fail ? '일부를 지우지 못했어요. 편집 권한을 확인해 주세요.' : withRows ? `"${name}" 캠페인과 인플루언서 ${n}명을 삭제했어요.` : `"${name}" 캠페인을 삭제했어요. 인플루언서는 "캠페인 없음"으로 남아 있어요.`; render(); }, 50); }
+    else if (d.sdcorph !== undefined) { const dlg = $('sd-dlg'), hit = rows.filter(r => !r.campaign);
+      if (!t.dataset.armed) { t.dataset.armed = '1'; t.textContent = `한 번 더 누르면 ${hit.length}명 삭제`; return; }
+      t.disabled = true; const job = delRows(hit); dlg._draw(); render(); $('sd-cerr').textContent = '삭제하는 중…';
+      const fail = await job;
+      setTimeout(() => { dlg._draw(); $('sd-cerr').textContent = fail ? '일부를 지우지 못했어요. 편집 권한을 확인해 주세요.' : `캠페인이 없던 인플루언서 ${hit.length}명을 삭제했어요.`; render(); }, 50); }
     else if (d.sdcampnew !== undefined) { if (!db) return setState('저장 기능을 아직 불러오지 못했어요.'); addingCamp = true; render(); }
     else if (d.sdcampsave !== undefined) { const n = await addCamp($('sd-newcamp').value); addingCamp = false; if (n) sd.camp = n; render(); }
     else if (d.sdedit) openForm(rows.find(r => r.id === d.sdedit));
