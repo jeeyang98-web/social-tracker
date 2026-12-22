@@ -16,6 +16,10 @@
    "2026-12-20": {
     "count": 1,
     "capped": false
+   },
+   "2026-12-21": {
+    "count": 0,
+    "capped": false
    }
   },
   "twoslashfour": {
@@ -32,6 +36,10 @@
     "capped": false
    },
    "2026-12-20": {
+    "count": 0,
+    "capped": false
+   },
+   "2026-12-21": {
     "count": 0,
     "capped": false
    }
@@ -51,6 +59,10 @@
    },
    "2026-12-20": {
     "count": 1,
+    "capped": false
+   },
+   "2026-12-21": {
+    "count": 0,
     "capped": false
    }
   }
@@ -1462,6 +1474,48 @@
    "account": "yqoo._",
    "publishedAt": "2026-10-01T10:15:52.000Z",
    "type": "clips"
+  },
+  "Dgeab4rE2ou": {
+   "history": [
+    {
+     "date": "2026-12-22",
+     "views": null,
+     "likes": null,
+     "comments": 0,
+     "followers": 1038
+    }
+   ],
+   "account": "meee.1518",
+   "publishedAt": "2026-12-03T05:47:31.000Z",
+   "type": "carousel_container"
+  },
+  "Dg_P7qfkt1q": {
+   "history": [
+    {
+     "date": "2026-12-22",
+     "views": null,
+     "likes": 20,
+     "comments": 0,
+     "followers": 3038
+    }
+   ],
+   "account": "suuu_cosme_r",
+   "publishedAt": "2026-12-15T23:50:41.000Z",
+   "type": "carousel_container"
+  },
+  "Dgbui-Rn-Ag": {
+   "history": [
+    {
+     "date": "2026-12-22",
+     "views": null,
+     "likes": 51,
+     "comments": 0,
+     "followers": 3770
+    }
+   ],
+   "account": "same_pnk",
+   "publishedAt": "2026-12-02T04:45:32.000Z",
+   "type": "carousel_container"
   }
  },
  "source": "apify",
@@ -1525,7 +1579,10 @@
   "yulch2006": 1943,
   "maru.nail365": 2549,
   "kazuuue_lin": 3570,
-  "rioringram_": 55862
+  "rioringram_": 55862,
+  "suuu_cosme_r": 3038,
+  "meee.1518": 1038,
+  "same_pnk": 3770
  },
- "updatedAt": "2026-12-21T22:41:15.251Z"
+ "updatedAt": "2026-12-22T02:09:03.793Z"
 }
