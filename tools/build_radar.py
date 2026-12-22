@@ -104,7 +104,7 @@ print(f'docs/radar.html: 협업 게시물 {len(out)}개 중 지표 {n}개, 뷰�
 
 # 웹 배포판(GitHub Pages): Claude 대신 Supabase 로그인·저장을 쓰는 같은 페이지
 import os
-_u, _k = os.environ.get('SUPABASE_URL', '').strip(), os.environ.get('SUPABASE_ANON_KEY', '').strip()
+_u, _k = re.sub(r'/(rest|auth)/v1.*$', '', os.environ.get('SUPABASE_URL', '').strip().rstrip('/')), os.environ.get('SUPABASE_ANON_KEY', '').strip()
 if _u and _k:
     shim = open('tools/web_shim.html', encoding='utf-8').read().replace('__SUPABASE_URL__', _u).replace('__SUPABASE_ANON_KEY__', _k)
     page = ('<!doctype html>\n<html lang="ko">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n'

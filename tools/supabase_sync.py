@@ -2,9 +2,9 @@
   pull <폴더>          seeding·collab 문서를 <폴더>/<컬렉션>/<id>.json 으로 내려받는다 (seeding_sync.py config/metrics 입력)
   push <batch.json>    seeding_sync.py metrics 결과를 seeding_metrics 에 올린다
   import <폴더>        <폴더>/<컬렉션>/<id>.json 을 그대로 올린다 (처음 한 번 옮길 때)"""
-import glob, json, os, sys, urllib.request
+import glob, json, os, re, sys, urllib.request
 
-URL = os.environ.get('SUPABASE_URL', '').rstrip('/')
+URL = re.sub(r'/(rest|auth)/v1.*$', '', os.environ.get('SUPABASE_URL', '').strip().rstrip('/'))   # Project URL만 쓴다
 KEY = os.environ.get('SUPABASE_SERVICE_KEY', '')
 
 def req(method, path, body=None, extra=None):
