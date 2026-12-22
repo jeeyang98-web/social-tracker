@@ -8,7 +8,9 @@ URL = os.environ.get('SUPABASE_URL', '').rstrip('/')
 KEY = os.environ.get('SUPABASE_SERVICE_KEY', '')
 
 def req(method, path, body=None, extra=None):
-    h = {'apikey': KEY, 'Authorization': 'Bearer ' + KEY, 'Content-Type': 'application/json'}
+    h = {'apikey': KEY, 'Content-Type': 'application/json'}
+    if not KEY.startswith('sb_'):   # 예전 JWT 키(service_role)만 Authorization에 넣는다. 새 secret 키는 apikey만.
+        h['Authorization'] = 'Bearer ' + KEY
     h.update(extra or {})
     r = urllib.request.Request(URL + '/rest/v1/' + path, method=method, headers=h,
                                data=None if body is None else json.dumps(body, ensure_ascii=False).encode())
