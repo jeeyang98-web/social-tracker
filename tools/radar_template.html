@@ -438,6 +438,15 @@ button.ctile{border:0;width:100%;text-align:left;cursor:zoom-in;font:inherit;col
 .sdchart .xh{stroke:var(--muted);stroke-width:1;stroke-dasharray:3 3}
 .sdtip{position:absolute;pointer-events:none;background:var(--fg);color:var(--bg);font-size:12px;padding:6px 8px;border-radius:6px;white-space:nowrap;transform:translate(-50%,-110%);font-variant-numeric:tabular-nums}
 .sdtip[hidden]{display:none}
+.cbars{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.cbars li{display:grid;grid-template-columns:22px minmax(140px,260px) 1fr 84px;align-items:center;gap:12px;padding:8px 10px;border-radius:10px}
+.cbars li:hover{background:var(--accent-soft)}
+.cb-rk{font-family:var(--mono);font-size:11.5px;color:var(--muted);text-align:center}
+.cb-nm{min-width:0;display:flex;flex-direction:column;gap:1px}.cb-nm b{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cb-nm small{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cb-tr{height:10px;border-radius:99px;background:color-mix(in srgb,var(--line) 70%,transparent);overflow:hidden}
+.cb-tr span{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--lime),var(--neon));box-shadow:0 0 0 1px color-mix(in srgb,var(--accent) 25%,transparent) inset}
+.cb-v{font-size:13px;font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
+@media (max-width:640px){.cbars li{grid-template-columns:18px 1fr 70px;row-gap:6px}.cb-tr{grid-column:2/4}.cb-v{grid-row:1;grid-column:3}}
 .sdcmp{display:grid;gap:10px}
 .sdcmp .hd{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
 .sdtrend{font-size:11.5px;padding:1px 6px;border-radius:4px;border:1px solid var(--line);background:var(--surface);color:var(--fg);cursor:pointer;font-family:inherit}
@@ -2405,17 +2414,12 @@ button.ctile{border:0;width:100%;text-align:left;cursor:zoom-in;font:inherit;col
     const data = st.filter(o => cmpMetric === 'cpv' ? o.cpv != null && o.feeM > 0 : cmpMetric === 'v' ? o.v > 0 : o.measured).map(o => ({c:o.c, val:o[cmpMetric], o})).sort((a, b) => cmpMetric === 'cpv' ? a.val - b.val : b.val - a.val);
     $('sd-cmpsub').textContent = cmpMetric === 'cpv' ? '비용을 입력했고 조회수가 수집된 인플루언서만 계산해요. 낮을수록 효율이 좋아요.' : '성과가 수집된 소재 기준이에요.';
     if (!data.length) { el.innerHTML = `<p class="empty">${rows.length ? (cmpMetric === 'cpv' ? '비용과 조회수가 함께 있는 캠페인이 아직 없어요.' : '아직 성과가 수집된 소재가 없어요. 소재 링크를 넣으면 다음 자동 수집 뒤 여기에 나와요.') : '인플루언서를 추가하면 캠페인별 성과가 여기에 나와요.'}</p>`; return; }
-    const W = Math.max(el.clientWidth || 640, 320), lw = Math.min(160, W * .3), rw = 70, bh = 22, gap = 12, H = data.length * (bh + gap) + 20;
-    const max = nice(Math.max(...data.map(d => d.val)) || 1), x = v => lw + (W - lw - rw) * (v / max);
-    let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="캠페인별 ${name}">`;
-    for (let i = 0; i <= 4; i++) { const gx = x(max * i / 4); svg += `<line class="grid" x1="${gx}" x2="${gx}" y1="0" y2="${H - 18}"/><text class="ax" x="${gx}" y="${H - 4}" text-anchor="middle">${cmpMetric === 'cpv' ? (max * i / 4).toFixed(max < 10 ? 1 : 0) : short(max * i / 4)}</text>`; }
-    data.forEach((d, i) => { const y = i * (bh + gap), w = Math.max(x(d.val) - lw, 2), lab = cmpMetric === 'cpv' ? d.val.toFixed(1) + '원' : short(d.val);
-      svg += `<text class="lb" x="${lw - 8}" y="${y + bh / 2 + 4}" text-anchor="end">${esc([...d.c].length > 14 ? [...d.c].slice(0, 13).join('') + '…' : d.c)}</text>
-        <rect class="hit" x="0" y="${y - gap / 2}" width="${W}" height="${bh + gap}" data-tip="${esc(`${d.c} · ${name} ${cmpMetric === 'cpv' ? d.val.toFixed(1) + '원' : fmt(d.val)} · 소재 ${d.o.measured}개`)}"/>
-        <path class="bar" d="M${lw},${y} h${Math.max(w - 4, 0)} a4,4 0 0 1 4,4 v${bh - 8} a4,4 0 0 1 -4,4 h-${Math.max(w - 4, 0)} z"/>
-        <text class="vl" x="${lw + w + 6}" y="${y + bh / 2 + 4}">${lab}</text>`; });
-    el.innerHTML = svg + '</svg><div class="sdtip" hidden></div>';
-    bindTip(el);
+    const max = Math.max(...data.map(d => d.val)) || 1;
+    el.innerHTML = `<ol class="cbars" aria-label="캠페인별 ${name}">` + data.map((d, i) => {
+      const lab = cmpMetric === 'cpv' ? d.val.toFixed(1) + '원' : fmt(Math.round(d.val)), pct = Math.max(d.val / max * 100, 1.5);
+      return `<li title="${esc(`${d.c} · ${name} ${lab}`)}"><span class="cb-rk">${i + 1}</span><div class="cb-nm"><b>${esc(d.c)}</b><small>인플루언서 ${d.o.n}명 · 성과 수집 소재 ${d.o.measured}개</small></div>
+        <div class="cb-tr"><span style="width:${pct}%"></span></div><span class="cb-v">${lab}</span></li>`; }).join('') + '</ol>';
+    void bindTip;
   }
   function bindTip(el){
     const tip = el.querySelector('.sdtip');
