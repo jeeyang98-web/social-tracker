@@ -323,6 +323,20 @@ a{color:var(--accent);font-weight:600}
 .ctag.cat{background:var(--warn-soft);color:var(--warn)}
 .ctag.ad{background:var(--accent-soft);color:var(--accent);font-weight:600}
 .cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+#sd-top,.sdtop,.sdtop details{min-width:0;max-width:100%}.sdtop details{overflow:hidden}
+.sdtop{display:flex;flex-direction:column;gap:10px;margin-top:6px;padding-top:14px;border-top:1px solid var(--line)}
+.sdtop h3{margin:0;font-size:14px}.sdtop details{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--surface)}
+.sdtop summary{cursor:pointer;font-size:13.5px;font-weight:600;display:flex;gap:8px;align-items:center;list-style:none}.sdtop summary::-webkit-details-marker{display:none}
+.sdtop summary::before{content:'▸';color:var(--muted);transition:transform .15s}.sdtop details[open] summary::before{transform:rotate(90deg)}.sdtop summary small{font-weight:400;color:var(--muted)}
+.tgrid{display:grid;grid-template-columns:repeat(5,minmax(150px,1fr));gap:10px;margin-top:10px;overflow-x:auto;padding-bottom:2px}
+.tcard{border:1px solid var(--line);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:8px;background:var(--surface-2,var(--surface));min-width:0}
+.tcard .th{display:flex;gap:8px;align-items:center;min-width:0}.tcard .th .avatar{flex:none}.tcard .th span{min-width:0;display:flex;flex-direction:column}
+.tcard .th b{font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tcard .th small{font-size:11px;color:var(--muted)}
+.tcard .rk{font-family:var(--mono);font-size:11px;font-weight:700;background:var(--accent-soft);color:var(--accent);border-radius:4px;padding:1px 6px;align-self:flex-start}
+.tcard .big{font-size:20px;font-weight:700;line-height:1.1}.tcard .big small{display:block;font-size:11px;font-weight:400;color:var(--muted);margin-top:2px}
+.tcard .ms{font-size:11.5px;color:var(--muted);display:flex;gap:8px;flex-wrap:wrap}.tcard .ac{display:flex;gap:6px;margin-top:auto}
+.tcard .ac a,.tcard .ac button{font:inherit;font-size:11.5px;border:1px solid var(--line);background:var(--surface);color:var(--fg);border-radius:6px;padding:4px 8px;cursor:pointer;text-decoration:none}
+@media (max-width:720px){.tgrid{grid-template-columns:repeat(5,150px)}}
 .ccard{background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
 .ccard .ctile{aspect-ratio:4/5;max-width:100%;position:relative;padding:10px;display:flex;flex-direction:column;justify-content:space-between;color:#fff}
 .ccard .ctile b{font-family:var(--mono);font-size:13px;background:rgba(0,0,0,.35);border-radius:4px;padding:1px 6px;align-self:flex-start}
@@ -802,6 +816,7 @@ button.ctile{border:0;width:100%;text-align:left;cursor:zoom-in;font:inherit;col
           <div class="seg" role="group" aria-label="비교 지표"><button type="button" data-sdcm="v" aria-pressed="true">조회수</button><button type="button" data-sdcm="e" aria-pressed="false">반응</button><button type="button" data-sdcm="cpv" aria-pressed="false">조회당 비용</button></div></div>
         <div class="sdchart" id="sd-cmp"></div>
         <details><summary class="sub" style="cursor:pointer">표로 보기</summary><div class="box scroll" style="padding:0"><table id="sd-cmptbl"></table></div></details>
+        <div id="sd-top"></div>
       </section>
       <div class="sdcamps" id="sd-camps" role="group" aria-label="캠페인으로 거르기"></div>
       <div class="sdbar"><input type="search" id="sd-q" placeholder="계정, 캠페인, 담당, 메모 검색" aria-label="시딩 검색"><div class="sdcfbar" id="sd-cfbar" hidden></div><button type="button" class="gbtn ghost" data-sdexport>엑셀로 내보내기</button></div>
@@ -2495,7 +2510,29 @@ button.ctile{border:0;width:100%;text-align:left;cursor:zoom-in;font:inherit;col
       if (mv) o.feeM += r.fee || 0; by.set(c, o); }
     return [...by.values()].map(o => ({...o, cpv:o.v ? o.feeM / o.v : null}));
   }
+  function renderTop(){
+    const el = $('sd-top'); if (!el) return;
+    const by = new Map();
+    for (const r of rows) { if (!r.campaign) continue;
+      (r.posts || []).forEach((p, i) => { const m = mets[postKey(p.url)]; if (!m) return; const v = m.views || 0, e = (m.likes || 0) + (m.comments || 0);
+        const a = by.get(r.campaign) || []; if (!a.some(x => postKey(x.p.url) === postKey(p.url))) a.push({r, p, i, m, v, e}); by.set(r.campaign, a); }); }
+    const key = cmpMetric === 'e' ? 'e' : 'v', lab = key === 'e' ? '반응' : '조회수';
+    const camps = allCamps().filter(c => by.has(c));
+    if (!camps.length) { el.innerHTML = ''; return; }
+    el.innerHTML = `<div class="sdtop"><h3>캠페인별 상위 콘텐츠 <small class="sub" style="font-weight:400">${lab} 기준 상위 5개</small></h3>` + camps.map(c => {
+      const a = by.get(c).sort((x, y) => y[key] - x[key] || y.v - x.v).slice(0, 5);
+      return `<details open><summary>${esc(c)} <small>성과 수집 소재 ${by.get(c).length}개</small></summary><div class="tgrid">` + a.map((x, k) => {
+        const pf = PF[x.r.pf] || PF.instagram, pic = AV[x.r.handle];
+        const av = pic ? `<span class="avatar" style="width:30px;height:30px;background:url(${pic}) center/cover"><span class="pf ${esc(x.r.pf)}">${pf[0]}</span></span>` : `<span class="avatar" style="width:30px;height:30px;background:var(--surface);color:var(--muted)">${esc((x.r.handle || '?')[0].toUpperCase())}<span class="pf ${esc(x.r.pf)}">${pf[0]}</span></span>`;
+        const big = key === 'e' ? fmt(x.e) : x.m.views != null ? fmt(x.m.views) : '-';
+        const dt = x.m.publishedAt ? new Date(x.m.publishedAt) : null, ds = dt && !isNaN(dt) ? `${dt.getMonth() + 1}/${dt.getDate()} 게시` : '';
+        return `<article class="tcard"><span class="rk">${k + 1}위</span><a class="th acclink" href="${esc(profUrl(x.r.pf, x.r.handle))}" target="_blank" rel="noopener" style="color:inherit;text-decoration:none">${av}<span><b>${esc(x.r.handle)}</b><small>${pf[1]}</small></span></a>
+          <div class="big">${big}<small>${lab}</small></div>
+          <div class="ms">${key === 'e' ? `<span>▶ ${x.m.views != null ? fmt(x.m.views) : '-'}</span>` : ''}<span>♥ ${fmt(x.m.likes || 0)}</span><span>💬 ${fmt(x.m.comments || 0)}</span>${ds ? `<span>${ds}</span>` : ''}</div>
+          <div class="ac"><a href="${/^https:\/\//.test(x.p.url) ? esc(x.p.url) : '#'}" target="_blank" rel="noopener">원문 보기</a>${(x.m.history || []).length ? `<button type="button" data-sdtrend="${esc(x.r.id)}" data-i="${x.i}">추이</button>` : ''}</div></article>`; }).join('') + '</div></details>'; }).join('') + '</div>';
+  }
   function renderCmp(){
+    try { renderTop(); } catch (e) {}
     const el = $('sd-cmp'); if (!el) return;
     document.querySelectorAll('[data-sdcm]').forEach(b => b.setAttribute('aria-pressed', b.dataset.sdcm === cmpMetric));
     const st = campStats(), name = {v:'조회수', e:'반응(좋아요+댓글)', cpv:'조회당 비용(원)'}[cmpMetric];
