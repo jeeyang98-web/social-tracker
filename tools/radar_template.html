@@ -475,12 +475,14 @@ button.ctile{border:0;width:100%;text-align:left;cursor:zoom-in;font:inherit;col
     </div>
     <div class="controls">
       <span class="sample-pill" id="data-pill">샘플 데이터 · 화면 시안</span>
+      <div id="radar-ctl" style="display:contents">
       <div class="seg" role="group" aria-label="기간">
         <button type="button" data-days="7" aria-pressed="false">7일</button>
         <button type="button" data-days="30" aria-pressed="true">30일</button>
         <button type="button" data-days="90" aria-pressed="false">90일</button>
       </div>
       <div class="seg" role="group" aria-label="플랫폼" id="plat-seg"></div>
+      </div>
     </div>
   </header>
 
@@ -1510,6 +1512,7 @@ button.ctile{border:0;width:100%;text-align:left;cursor:zoom-in;font:inherit;col
   function showTab(id){
     document.querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === id));
     ['radar','find','irank','crank','bshare','groups','seeding','board'].forEach(t => document.getElementById('tab-' + t).hidden = t !== id);
+    document.getElementById('radar-ctl').style.display = id === 'radar' ? 'contents' : 'none'; // 기간·플랫폼 버튼은 경쟁사 레이더 탭에만 적용돼서 그 탭에서만 보인다
     if (id === 'find' && !document.getElementById('find-results').hidden) renderFind();
     if (id === 'board') renderBoard();
     if (id === 'groups') renderGroups();
