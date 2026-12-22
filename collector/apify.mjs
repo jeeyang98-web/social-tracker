@@ -57,8 +57,8 @@ export async function runActor(actor, input, { maxWaitMin = 15 } = {}) {
 // 오늘 다시 잴 게시물인지
 function due(post, rec) {
   if (!rec?.history?.length) return true;
-  if (rec.history.at(-1).date === today) return false;
   if (rec.img === undefined) return true;   // 미리보기 이미지를 아직 안 받은 게시물은 한 번 더 잰다
+  if (rec.history.at(-1).date === today) return false;
   const t = Date.parse(post.date || rec.publishedAt || '');
   if (Number.isFinite(t) && Date.now() - t < DAILY_WINDOW_DAYS * 86400e3) return true;
   return isMonday;
