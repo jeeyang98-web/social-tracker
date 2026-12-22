@@ -35,6 +35,14 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+      - name: 웹판(Supabase) 소재 링크 가져오기
+        continue-on-error: true
+        env:
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+        run: |
+          python3 tools/supabase_sync.py pull /tmp/sb
+          if [ -d /tmp/sb/seeding ]; then python3 tools/seeding_sync.py config /tmp/sb; fi
       - name: 유튜브 수집
         env:
           YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
@@ -84,11 +92,16 @@ jobs:
           python3 tools/thumbs.py
       - name: 결과 커밋
         if: always()
+        env:
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           cp config/collab_posts.json docs/data/collab_posts.json
+          if [ -d /tmp/sb/seeding ]; then python3 tools/seeding_sync.py metrics /tmp/sb /tmp/sbm.json && python3 tools/supabase_sync.py push /tmp/sbm.json || echo '웹판 성과 기록 실패'; fi
           python3 tools/build_radar.py || true
-          git add docs/data
+          git add docs/data docs/app config/collab_posts.json 2>/dev/null || git add docs/data
           git diff --cached --quiet || git commit -m "데이터 수집 $(date -u +%F)"
           git push

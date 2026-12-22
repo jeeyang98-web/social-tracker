@@ -101,3 +101,13 @@ s = re.sub('[\ud800-\udfff\ufffd]', '', s)
 open('docs/radar.html', 'w', encoding='utf-8').write(s)
 n = sum(1 for q in out if 'asOf' in q)
 print(f'docs/radar.html: 협업 게시물 {len(out)}개 중 지표 {n}개, 뷰티 콘텐츠 주 {len(bd["weeks"]) if bd else 0}개')
+
+# 웹 배포판(GitHub Pages): Claude 대신 Supabase 로그인·저장을 쓰는 같은 페이지
+import os
+_u, _k = os.environ.get('SUPABASE_URL', '').strip(), os.environ.get('SUPABASE_ANON_KEY', '').strip()
+if _u and _k:
+    shim = open('tools/web_shim.html', encoding='utf-8').read().replace('__SUPABASE_URL__', _u).replace('__SUPABASE_ANON_KEY__', _k)
+    page = ('<!doctype html>\n<html lang="ko">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n'
+            '<meta name="robots" content="noindex, nofollow">\n<title>경쟁사 콘텐츠 레이더</title>\n' + shim + '\n</head>\n<body>\n' + s + '\n</body>\n</html>\n')
+    os.makedirs('docs/app', exist_ok=True); open('docs/app/index.html', 'w', encoding='utf-8').write(page)
+    print('docs/app/index.html: 웹 배포판 생성')

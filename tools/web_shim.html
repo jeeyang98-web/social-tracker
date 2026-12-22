@@ -1,0 +1,98 @@
+<!-- 웹 배포판 전용: Claude 대신 Supabase로 로그인하고 데이터를 저장한다. build_radar.py가 docs/index.html에만 넣는다. -->
+<style>
+  #auth-gate{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:var(--bg,#0f1210);padding:16px}
+  #auth-gate[hidden]{display:none}
+  #auth-gate form{width:100%;max-width:340px;display:flex;flex-direction:column;gap:10px;padding:28px 24px;border-radius:16px;background:var(--card,#181c19);border:1px solid var(--line,#2a302b);font-family:inherit}
+  #auth-gate h1{margin:0 0 6px;font-size:20px;color:var(--ink,#eef3ea)}
+  #auth-gate p{margin:0 0 6px;font-size:13px;color:var(--mut,#9aa39a)}
+  #auth-gate input{height:42px;padding:0 12px;border-radius:10px;border:1px solid var(--line,#2a302b);background:transparent;color:var(--ink,#eef3ea);font:inherit;font-size:14px}
+  #auth-gate button{height:44px;border:0;border-radius:10px;font:inherit;font-weight:600;font-size:14px;cursor:pointer;background:linear-gradient(90deg,#c6f432,#7be36b);color:#0d1208}
+  #auth-gate button:disabled{opacity:.6;cursor:default}
+  #auth-gate .err{min-height:18px;font-size:13px;color:#ff8a7a}
+  #auth-out{position:fixed;right:12px;bottom:12px;z-index:50;padding:6px 12px;border-radius:999px;border:1px solid var(--line,#2a302b);background:var(--card,#181c19);color:var(--mut,#9aa39a);font:inherit;font-size:12px;cursor:pointer}
+  body.locked > :not(#auth-gate){visibility:hidden}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+(() => {
+  const SB_URL = '__SUPABASE_URL__', SB_KEY = '__SUPABASE_ANON_KEY__';
+  const sb = window.supabase.createClient(SB_URL, SB_KEY);
+  let authed, onAuthed; const ready = new Promise(r => onAuthed = r);
+
+  // 로그인 화면
+  function gate(){
+    document.body.classList.add('locked');
+    const g = document.createElement('div'); g.id = 'auth-gate';
+    g.innerHTML = '<form><h1>콘텐츠 레이더</h1><p>팀 계정으로 로그인해 주세요.</p>' +
+      '<input type="email" name="e" placeholder="이메일" autocomplete="username" required>' +
+      '<input type="password" name="p" placeholder="비밀번호" autocomplete="current-password" required>' +
+      '<div class="err"></div><button>로그인</button></form>';
+    document.body.appendChild(g);
+    const f = g.querySelector('form'), err = g.querySelector('.err'), btn = g.querySelector('button');
+    f.onsubmit = async ev => { ev.preventDefault(); btn.disabled = true; err.textContent = '';
+      const { error } = await sb.auth.signInWithPassword({ email: f.e.value.trim(), password: f.p.value });
+      btn.disabled = false;
+      if (error) err.textContent = /invalid/i.test(error.message) ? '이메일이나 비밀번호가 맞지 않아요.' : '로그인하지 못했어요. 잠시 후 다시 해 주세요.';
+    };
+  }
+  function unlock(){
+    document.body.classList.remove('locked'); document.getElementById('auth-gate')?.remove();
+    if (!document.getElementById('auth-out')) { const b = document.createElement('button'); b.id = 'auth-out'; b.textContent = '로그아웃';
+      b.onclick = async () => { await sb.auth.signOut(); location.reload(); }; document.body.appendChild(b); }
+    if (!authed) { authed = true; onAuthed(); }
+  }
+  document.addEventListener('DOMContentLoaded', async () => {
+    const { data } = await sb.auth.getSession();
+    if (data.session) unlock(); else gate();
+    sb.auth.onAuthStateChange((_e, s) => { if (s) unlock(); });
+  });
+
+  // Claude 아티팩트 db와 같은 모양(컬렉션/문서, onSnapshot)을 Supabase 'docs' 테이블 위에 만든다.
+  const rid = () => Array.from(crypto.getRandomValues(new Uint8Array(15)), b => 'abcdefghijklmnopqrstuvwxyz0123456789'[b % 36]).join('').slice(0, 20);
+  const cols = {};   // col -> {map, subs:Set, loaded}
+  async function loadCol(c){
+    const out = new Map();
+    for (let from = 0; ; from += 1000) {
+      const { data, error } = await sb.from('docs').select('id,data').eq('col', c).range(from, from + 999);
+      if (error) throw error; data.forEach(r => out.set(r.id, r.data)); if (data.length < 1000) break;
+    }
+    return out;
+  }
+  function colState(c){
+    if (cols[c]) return cols[c];
+    const st = cols[c] = { map: new Map(), subs: new Set(), errs: new Set(), loaded: false };
+    const emit = () => st.subs.forEach(f => f());
+    st.start = (async () => {
+      await ready;
+      try { st.map = await loadCol(c); st.loaded = true; emit(); } catch (e) { st.errs.forEach(f => f(e)); return; }
+      sb.channel('docs-' + c).on('postgres_changes', { event: '*', schema: 'public', table: 'docs', filter: 'col=eq.' + c }, p => {
+        if (p.eventType === 'DELETE') st.map.delete(p.old.id); else st.map.set(p.new.id, p.new.data); emit();
+      }).subscribe();
+    })();
+    st.local = (id, d) => { if (d === undefined) st.map.delete(id); else st.map.set(id, d); if (st.loaded) emit(); };
+    return st;
+  }
+  const snapDocs = st => ({ docs: [...st.map].map(([id, d]) => ({ id, data: () => d, exists: true })), size: st.map.size });
+  function ref(c, id){
+    return {
+      id,
+      async get(){ await ready; const { data } = await sb.from('docs').select('data').eq('col', c).eq('id', id).maybeSingle(); return { exists: !!data, id, data: () => data?.data }; },
+      async set(d){ await ready; const { error } = await sb.from('docs').upsert({ col: c, id, data: d, updated_at: new Date().toISOString() }); if (error) throw error; colState(c).local(id, d); },
+      async update(d){ const cur = (await this.get()).data() || {}; return this.set({ ...cur, ...d }); },
+      async delete(){ await ready; const { error } = await sb.from('docs').delete().eq('col', c).eq('id', id); if (error) throw error; colState(c).local(id); },
+      onSnapshot(cb, err){ const st = colState(c); const f = () => { const d = st.map.get(id); cb({ exists: d !== undefined, id, data: () => d }); };
+        st.subs.add(f); if (err) st.errs.add(err); if (st.loaded) f(); return () => { st.subs.delete(f); st.errs.delete(err); }; },
+    };
+  }
+  const db = {
+    collection: c => ({
+      doc: id => ref(c, id || rid()),
+      onSnapshot(cb, err){ const st = colState(c); const f = () => cb(snapDocs(st)); st.subs.add(f); if (err) st.errs.add(err); if (st.loaded) f(); return () => { st.subs.delete(f); st.errs.delete(err); }; },
+      async get(){ const st = colState(c); await st.start; return snapDocs(st); },
+    }),
+    doc: path => { const i = path.indexOf('/'); return ref(path.slice(0, i), path.slice(i + 1)); },
+  };
+  // 번역(sample)과 다운로드(downloads)는 웹판에 없어서 없는 것으로 알린다 — 페이지가 알아서 대체 동작을 쓴다.
+  window.claude = { use: async name => { if (name === 'db') { await ready; return db; } throw Object.assign(new Error('unavailable'), { code: 'unavailable' }); } };
+})();
+</script>
