@@ -2443,9 +2443,9 @@ button.ctile{border:0;width:100%;text-align:left;cursor:zoom-in;font:inherit;col
   function openCampEdit(){
     const dlg = $('sd-dlg'); dlg.dataset.id = '';
     const draw = () => { const cs = allCamps(); const cn = c => rows.filter(r => r.campaign === c).length;
-      dlg.innerHTML = `<form method="dialog" id="sd-cform"><h2 style="margin:0">캠페인 편집</h2><p class="sub">이름을 바꾸면 그 캠페인에 들어 있는 인플루언서도 함께 바뀌어요. 삭제할 때 그 캠페인의 인플루언서도 같이 지울지, 캠페인만 지우고 인플루언서는 남길지 고를 수 있어요.</p>
+      dlg.innerHTML = `<form method="dialog" id="sd-cform"><h2 style="margin:0">캠페인 편집</h2><p class="sub">이름을 바꾸면 그 캠페인에 들어 있는 인플루언서도 함께 바뀌어요. 캠페인을 삭제하면 그 캠페인에 들어 있는 인플루언서 줄도 모두 함께 지워져요.</p>
         ${cs.length ? `<div style="display:flex;flex-direction:column;gap:8px">${cs.map((c, i) => `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><input data-ci="${i}" value="${esc(c)}" aria-label="${esc(c)} 이름" style="flex:1;min-width:160px;font:inherit;font-size:13.5px;color:var(--fg);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px 10px"><span class="sdmeta" style="min-width:44px">${cn(c)}명</span><button type="button" class="gbtn ghost" data-sdcren="${i}">이름 저장</button><button type="button" class="gbtn danger" data-sdcdel="${i}">삭제</button></div>`).join('')}</div>` : '<p class="empty">아직 캠페인이 없어요.</p>'}
-        ${(nb => nb ? `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px;padding-top:12px;border-top:1px dashed var(--line)"><span style="flex:1;min-width:160px;font-size:13.5px;color:var(--muted)">캠페인 없음 <small>(캠페인을 삭제하고 남은 인플루언서)</small></span><span class="sdmeta" style="min-width:44px">${nb}명</span><button type="button" class="gbtn danger" data-sdcorph>${nb}명 삭제</button></div>` : '')(rows.filter(r => !r.campaign).length)}
+        ${(nb => nb ? `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px;padding-top:12px;border-top:1px dashed var(--line)"><span style="flex:1;min-width:160px;font-size:13.5px;color:var(--muted)">캠페인 없음 <small>(예전 방식으로 캠페인을 삭제했을 때 남은 줄)</small></span><span class="sdmeta" style="min-width:44px">${nb}명</span><button type="button" class="gbtn danger" data-sdcorph>${nb}명 삭제</button></div>` : '')(rows.filter(r => !r.campaign).length)}
         <p class="sub" id="sd-cerr" role="alert"></p>
         <div id="sd-cwarn" class="box" role="alertdialog" aria-labelledby="sd-cwarn-t" hidden style="border-color:var(--warn);background:var(--warn-soft)"><b id="sd-cwarn-t" style="color:var(--warn)">저장하지 않은 이름이 있어요</b><p class="sub" id="sd-cwarn-l"></p><div class="acts"><button type="button" class="gbtn ghost" data-sdcforce>저장하지 않고 닫기</button><button type="button" class="gbtn" data-sdcback>돌아가서 저장하기</button></div></div>
         <div class="acts"><button type="button" class="gbtn ghost" data-sdcclose>닫기</button></div></form>`;
@@ -2619,10 +2619,9 @@ button.ctile{border:0;width:100%;text-align:left;cursor:zoom-in;font:inherit;col
       setTimeout(() => { dlg._draw(); $('sd-cerr').textContent = !ok || fail ? '일부를 저장하지 못했어요. 편집 권한을 확인해 주세요.' : `"${from}" 이름을 "${to}"로 바꿨어요.`; render(); }, 50); }
     else if (d.sdcdel) { const dlg = $('sd-dlg'), i = d.sdcdel, name = dlg._camps[+i], n = rows.filter(r => r.campaign === name).length;
       if (!t.dataset.armed) { t.dataset.armed = '1';
-        if (n) { t.outerHTML = `<button type="button" class="gbtn danger" data-sdcdel="${i}" data-armed="1" data-withrows="1">인플루언서 ${n}명도 함께 삭제</button><button type="button" class="gbtn ghost" data-sdcdel="${i}" data-armed="1">캠페인만 삭제</button>`; }
-        else t.textContent = '한 번 더 누르면 삭제';
+        t.textContent = n ? `한 번 더 누르면 ${n}명과 함께 삭제` : '한 번 더 누르면 삭제';
         return; }
-      const withRows = !!t.dataset.withrows; t.disabled = true; const list = allCamps().filter(c => c !== name); if (sd.camp === name) sd.camp = 'all';
+      const withRows = true; t.disabled = true; const list = allCamps().filter(c => c !== name); if (sd.camp === name) sd.camp = 'all';
       const job = Promise.all([saveMeta(list), withRows ? delRows(rows.filter(r => r.campaign === name)) : retagCamp(name, '')]); dlg._draw(); render(); $('sd-cerr').textContent = '삭제하는 중…';
       const [ok, fail] = await job;
       setTimeout(() => { dlg._draw(); $('sd-cerr').textContent = !ok || fail ? '일부를 지우지 못했어요. 편집 권한을 확인해 주세요.' : withRows ? `"${name}" 캠페인과 인플루언서 ${n}명을 삭제했어요.` : `"${name}" 캠페인을 삭제했어요. 인플루언서는 "캠페인 없음"으로 남아 있어요.`; render(); }, 50); }
