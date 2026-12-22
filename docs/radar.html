@@ -447,6 +447,17 @@ button.ctile{border:0;width:100%;text-align:left;cursor:zoom-in;font:inherit;col
 .cb-tr span{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--lime),var(--neon));box-shadow:0 0 0 1px color-mix(in srgb,var(--accent) 25%,transparent) inset}
 .cb-v{font-size:13px;font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
 @media (max-width:640px){.cbars li{grid-template-columns:18px 1fr 70px;row-gap:6px}.cb-tr{grid-column:2/4}.cb-v{grid-row:1;grid-column:3}}
+#tab-seeding{position:relative}
+.sdth{appearance:none;border:0;background:none;font:inherit;font-weight:inherit;color:inherit;padding:0;display:inline-flex;align-items:center;gap:4px;cursor:pointer;white-space:nowrap}
+.sdth .fi{opacity:.35;display:inline-flex}.sdth:hover .fi{opacity:.8}.sdth.on{color:var(--accent)}.sdth.on .fi{opacity:1}
+.sdcf{position:absolute;z-index:40;width:250px;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 14px 34px rgba(0,0,0,.16);padding:12px;display:flex;flex-direction:column;gap:8px;font-size:13px}
+.sdcf-h{display:flex;justify-content:space-between;align-items:center}.sdcf-h .x{appearance:none;border:0;background:none;cursor:pointer;color:var(--muted);font-size:13px}
+.sdcf-s{display:flex;gap:6px}.sdcf-s button{flex:1;appearance:none;font:inherit;font-size:12px;border:1px solid var(--line);background:var(--surface);color:var(--fg);border-radius:8px;padding:6px;cursor:pointer}.sdcf-s button.on,.sdcf-s button:hover{border-color:var(--accent);background:var(--accent-soft)}
+.sdcf-q{font:inherit;font-size:12.5px;border:1px solid var(--line);border-radius:8px;padding:6px 8px;background:var(--surface);color:var(--fg)}
+.sdcf-all{font-size:12.5px;color:var(--muted);display:flex;gap:6px;align-items:center;border-bottom:1px solid var(--line);padding-bottom:6px}
+.sdcf-l{max-height:220px;overflow:auto;display:flex;flex-direction:column;gap:2px}.sdcf-l label{display:flex;align-items:center;gap:6px;padding:4px 2px;border-radius:6px;cursor:pointer}.sdcf-l label:hover{background:var(--accent-soft)}.sdcf-l label[hidden]{display:none}.sdcf-l span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sdcf-l small{color:var(--muted);font-variant-numeric:tabular-nums}
+.sdcf-f{display:flex;justify-content:flex-end}
+.sdcfbar[hidden]{display:none}.sdcfbar{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.sdcfbar .chip{font-size:12px;background:var(--accent-soft);border-radius:99px;padding:3px 10px}
 .sdcmp{display:grid;gap:10px}
 .sdcmp .hd{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
 .sdtrend{font-size:11.5px;padding:1px 6px;border-radius:4px;border:1px solid var(--line);background:var(--surface);color:var(--fg);cursor:pointer;font-family:inherit}
@@ -787,7 +798,7 @@ button.ctile{border:0;width:100%;text-align:left;cursor:zoom-in;font:inherit;col
       <div class="sdpipe" id="sd-pipe" role="group" aria-label="진행 단계로 거르기"></div>
       <div class="sdcamps" id="sd-camps" role="group" aria-label="캠페인으로 거르기"></div>
       <div class="sdbar"><input type="search" id="sd-q" placeholder="계정, 캠페인, 메모 검색" aria-label="시딩 검색"><select id="sd-pf" data-logo aria-label="플랫폼"><option value="all">전체 플랫폼</option><option value="instagram">인스타그램</option><option value="youtube">유튜브</option><option value="tiktok">틱톡</option><option value="x">X</option></select></div>
-      <div class="box scroll gtable" style="padding:0"><table id="sd-table"></table></div>
+      <div class="sdcfbar" id="sd-cfbar" hidden></div><div class="box scroll gtable" style="padding:0"><table id="sd-table"></table></div><div class="sdcf" id="sd-cf" hidden role="dialog" aria-label="열 필터"></div>
     </section>
     <dialog id="sd-dlg" class="pvdlg sddlg" aria-label="시딩 입력"></dialog>
   </div>
@@ -2205,7 +2216,61 @@ button.ctile{border:0;width:100%;text-align:left;cursor:zoom-in;font:inherit;col
   let shown = [], db = null, rows = [], mets = {}, ready = false, campMeta = [], campVer = false, addingCamp = false;
   const allCamps = () => [...new Set([...campMeta, ...rows.map(r => r.campaign).filter(Boolean)])];
   async function addCamp(name){ name = String(name || '').trim(); if (!name || !db) return name; if (!allCamps().includes(name)) { campMeta = [...campMeta, name]; try { await db.doc('seeding_meta/campaigns').set({list:campMeta}); } catch (e) { setState('캠페인을 저장하지 못했어요.'); } } return name; }
-  const sd = {st:'all', q:'', camp:'all', pf:'all'};
+  const sd = {st:'all', q:'', camp:'all', pf:'all', sort:null, cf:{}};
+  // 표 머리글 필터(엑셀처럼): 정렬 + 값 고르기
+  const NONE = '(비어 있음)';
+  const COLS = [
+    {k:'acc', n:'계정', s:r => (r.handle || '').toLowerCase(), f:r => (PF[r.pf] || PF.instagram)[1]},
+    {k:'camp', n:'캠페인·제품', s:r => r.campaign || '', f:r => r.campaign || NONE},
+    {k:'st', n:'진행 현황', s:r => r.status ?? 0, f:r => ST[r.status ?? 0], order:v => ST.indexOf(v)},
+    {k:'contact', n:'연락일', s:r => r.contact || '', f:r => r.contact ? r.contact.slice(0, 7).replace('-', '년 ') + '월' : NONE},
+    {k:'owner', n:'담당', s:r => r.owner || '', f:r => r.owner || NONE},
+    {k:'fee', n:'비용', num:1, s:r => r.fee ?? -1, f:r => r.fee ? '입력됨' : NONE},
+    {k:'posts', n:'소재 · 성과', s:r => (r.posts || []).length, f:r => !(r.posts || []).length ? '소재 없음' : totals(r).n ? '성과 수집됨' : '수집 대기'},
+    {k:'v', n:'조회 수', num:1, s:r => totals(r).v ?? -1, f:r => totals(r).v != null ? '수집됨' : NONE},
+    {k:'l', n:'좋아요', num:1, s:r => totals(r).n ? totals(r).l : -1, f:r => totals(r).n ? '수집됨' : NONE},
+    {k:'c', n:'댓글', num:1, s:r => totals(r).n ? totals(r).c : -1, f:r => totals(r).n ? '수집됨' : NONE},
+    {k:'note', n:'메모', s:r => r.note || '', f:r => r.note ? '메모 있음' : NONE},
+  ];
+  const colOf = k => COLS.find(c => c.k === k);
+  const passCF = (r, skip) => Object.entries(sd.cf).every(([k, set]) => k === skip || set.has(colOf(k).f(r)));
+  const FICON = '<svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4 2v-8z"/></svg>';
+  function headHtml(){
+    return '<thead><tr>' + COLS.map(c => { const on = sd.cf[c.k], so = sd.sort && sd.sort.k === c.k ? (sd.sort.dir > 0 ? ' ▲' : ' ▼') : '';
+      return `<th${c.num ? ' class="num"' : ''}><button type="button" class="sdth${on || so ? ' on' : ''}" data-sdcf="${c.k}" aria-label="${c.n} 정렬·필터">${c.n}${so}<span class="fi">${FICON}</span></button></th>`; }).join('') + '<th></th></tr></thead>';
+  }
+  function openCF(k, btn){
+    const box = $('sd-cf'), c = colOf(k), q = sd.q.toLowerCase();
+    const base = rows.filter(r => (sd.st === 'all' || String(r.status ?? 0) === sd.st) && (sd.camp === 'all' || r.campaign === sd.camp) && (sd.pf === 'all' || r.pf === sd.pf) && (!q || [r.handle, r.name, r.campaign, r.note, r.owner].join(' ').toLowerCase().includes(q)) && passCF(r, k));
+    const cnt = new Map(); base.forEach(r => { const v = c.f(r); cnt.set(v, (cnt.get(v) || 0) + 1); });
+    const vals = [...cnt.keys()].sort((a, b) => (a === NONE) - (b === NONE) || (c.order ? c.order(a) - c.order(b) : String(a).localeCompare(String(b), 'ko')));
+    const cur = sd.cf[k];
+    box.dataset.k = k;
+    box.innerHTML = `<div class="sdcf-h"><b>${c.n}</b><button type="button" class="x" data-sdcfclose aria-label="닫기">✕</button></div>
+      <div class="sdcf-s"><button type="button" data-sdsort="1"${sd.sort && sd.sort.k === k && sd.sort.dir > 0 ? ' class="on"' : ''}>${c.num ? '작은 값부터' : '오름차순'} ▲</button><button type="button" data-sdsort="-1"${sd.sort && sd.sort.k === k && sd.sort.dir < 0 ? ' class="on"' : ''}>${c.num ? '큰 값부터' : '내림차순'} ▼</button></div>
+      ${vals.length > 8 ? '<input type="search" class="sdcf-q" placeholder="값 검색" aria-label="값 검색">' : ''}
+      <label class="sdcf-all"><input type="checkbox" data-sdcfall${!cur ? ' checked' : ''}> 전체 선택</label>
+      <div class="sdcf-l">${vals.map(v => `<label data-v="${esc(String(v).toLowerCase())}"><input type="checkbox" data-sdcfv="${esc(v)}"${!cur || cur.has(v) ? ' checked' : ''}><span>${esc(v)}</span><small>${cnt.get(v)}</small></label>`).join('') || '<p class="sub">값이 없어요.</p>'}</div>
+      <div class="sdcf-f"><button type="button" class="gbtn ghost" data-sdcfreset>이 열 초기화</button></div>`;
+    const tb = btn.getBoundingClientRect(), host = box.offsetParent || box.parentElement, hb = host.getBoundingClientRect();
+    box.hidden = false;
+    const left = Math.min(Math.max(tb.left - hb.left, 0), hb.width - box.offsetWidth - 4);
+    box.style.left = Math.max(left, 0) + 'px'; box.style.top = (tb.bottom - hb.top + 6) + 'px';
+    const qi = box.querySelector('.sdcf-q'); if (qi) { qi.focus(); qi.addEventListener('input', () => { const t = qi.value.trim().toLowerCase(); box.querySelectorAll('.sdcf-l label').forEach(l => l.hidden = !!t && !l.dataset.v.includes(t)); }); }
+    else box.querySelector('button').focus();
+  }
+  function applyCF(){
+    const box = $('sd-cf'), k = box.dataset.k; if (!k) return;
+    const all = [...box.querySelectorAll('[data-sdcfv]')], on = all.filter(x => x.checked).map(x => x.dataset.sdcfv);
+    if (on.length === all.length) delete sd.cf[k]; else sd.cf[k] = new Set(on);
+    box.querySelector('[data-sdcfall]').checked = on.length === all.length;
+    render();
+  }
+  function cfBar(){
+    const bar = $('sd-cfbar'), ks = Object.keys(sd.cf);
+    bar.hidden = !ks.length && !sd.sort;
+    bar.innerHTML = (sd.sort ? `<span class="chip">정렬: ${colOf(sd.sort.k).n} ${sd.sort.dir > 0 ? '▲' : '▼'}</span>` : '') + ks.map(k => `<span class="chip">${colOf(k).n}: ${[...sd.cf[k]].slice(0, 2).map(esc).join(', ')}${sd.cf[k].size > 2 ? ` 외 ${sd.cf[k].size - 2}개` : ''}${sd.cf[k].size ? '' : '없음'}</span>`).join('') + '<button type="button" class="addc" data-sdcfclear>필터 모두 지우기</button>';
+  }
 
   function setState(t){ $('sd-state').textContent = t; }
   function totals(r){ let v = 0, l = 0, c = 0, n = 0, hasV = false;
@@ -2234,10 +2299,10 @@ button.ctile{border:0;width:100%;text-align:left;cursor:zoom-in;font:inherit;col
     ].map(([a, b, c]) => `<div class="kpi"><span>${a}</span><b style="font-size:22px">${b}</b><small class="sdmeta">${c}</small></div>`).join('');
     const q = sd.q.toLowerCase();
     const list = rows.filter(r => (sd.st === 'all' || String(r.status ?? 0) === sd.st) && (sd.camp === 'all' || r.campaign === sd.camp) && (sd.pf === 'all' || r.pf === sd.pf) &&
-      (!q || [r.handle, r.name, r.campaign, r.note, r.owner].join(' ').toLowerCase().includes(q)))
-      .sort((a, b) => (b.updated || '').localeCompare(a.updated || ''));
-    shown = list;
-    const head = '<thead><tr><th>계정</th><th>캠페인·제품</th><th>진행 현황</th><th>연락일</th><th>담당</th><th class="num">비용</th><th>소재 · 성과</th><th class="num">조회 수</th><th class="num">좋아요</th><th class="num">댓글</th><th>메모</th><th></th></tr></thead>';
+      (!q || [r.handle, r.name, r.campaign, r.note, r.owner].join(' ').toLowerCase().includes(q)) && passCF(r))
+      .sort((a, b) => { if (sd.sort) { const g = colOf(sd.sort.k).s, x = g(a), y = g(b); const d = typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(String(y), 'ko'); if (d) return d * sd.sort.dir; } return (b.updated || '').localeCompare(a.updated || ''); });
+    shown = list; cfBar();
+    const head = headHtml();
     if (!ready) { $('sd-table').innerHTML = head + '<tbody><tr><td colspan="12" class="empty">불러오는 중이에요…</td></tr></tbody>'; return; }
     if (!list.length) { $('sd-table').innerHTML = head + `<tbody><tr><td colspan="12" class="empty">${rows.length ? '조건에 맞는 인플루언서가 없어요.' : '아직 등록된 인플루언서가 없어요. 오른쪽 위 ＋ 인플루언서 추가로 시작해 보세요.'}</td></tr></tbody>`; return; }
     $('sd-table').innerHTML = head + '<tbody>' + list.map(r => {
@@ -2506,9 +2571,16 @@ button.ctile{border:0;width:100%;text-align:left;cursor:zoom-in;font:inherit;col
     try { await db.doc('seeding/' + id).set(next); } catch (e) { setState('저장하지 못했어요. 편집 권한이 있는지 확인해 주세요.'); }
   }
 
+  document.addEventListener('click', e => { const box = $('sd-cf'); if (box && !box.hidden && !box.contains(e.target) && !e.target.closest('[data-sdcf]')) box.hidden = true; }, true);
+  document.addEventListener('keydown', e => { const box = $('sd-cf'); if (e.key === 'Escape' && box && !box.hidden) { box.hidden = true; } });
   document.addEventListener('click', async e => {
     const t = e.target.closest('button'); if (!t || !t.closest('#tab-seeding')) return;
     const d = t.dataset;
+    if (d.sdcf) { const box = $('sd-cf'); if (!box.hidden && box.dataset.k === d.sdcf) { box.hidden = true; return; } openCF(d.sdcf, t); return; }
+    if (d.sdsort) { const k = $('sd-cf').dataset.k, dir = +d.sdsort; sd.sort = sd.sort && sd.sort.k === k && sd.sort.dir === dir ? null : {k, dir}; $('sd-cf').hidden = true; render(); return; }
+    if (d.sdcfclose !== undefined) { $('sd-cf').hidden = true; return; }
+    if (d.sdcfreset !== undefined) { const k = $('sd-cf').dataset.k; delete sd.cf[k]; if (sd.sort && sd.sort.k === k) sd.sort = null; $('sd-cf').hidden = true; render(); return; }
+    if (d.sdcfclear !== undefined) { sd.cf = {}; sd.sort = null; $('sd-cf').hidden = true; render(); return; }
     if (d.sdcm) { cmpMetric = d.sdcm; renderCmp(); }
     else if (d.sdtrend) openTrend(d.sdtrend, +d.i);
     else if (d.sdtm) { $('sd-dlg')._trendDraw(d.sdtm); }
@@ -2559,6 +2631,8 @@ button.ctile{border:0;width:100%;text-align:left;cursor:zoom-in;font:inherit;col
   });
   document.addEventListener('change', e => {
     const t = e.target; if (!t.closest || !t.closest('#tab-seeding')) return;
+    if (t.dataset.sdcfall !== undefined) { $('sd-cf').querySelectorAll('[data-sdcfv]').forEach(x => { if (!x.closest('label').hidden) x.checked = t.checked; }); applyCF(); return; }
+    if (t.dataset.sdcfv !== undefined) { applyCF(); return; }
     if (t.dataset.sdstatus) patch(t.dataset.sdstatus, b => { b.status = +t.value; return b; });
     else if (t.id === 'sd-pf') { sd.pf = t.value; render(); }
   });
