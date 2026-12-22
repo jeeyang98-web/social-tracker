@@ -22,23 +22,6 @@ for w in data.get('weeks', []):
             fail += 1
 print(f'썸네일 {ok}개 저장, {fail}개 실패')
 
-# X 수집기가 사진 주소를 주지 않은 게시물은 X의 공개 임베드 정보에서 대표 이미지를 찾는다
-def x_media(tid):
-    try:
-        req = urllib.request.Request(f'https://cdn.syndication.twimg.com/tweet-result?id={tid}&token=a', headers={'User-Agent': 'Mozilla/5.0'})
-        j = json.loads(urllib.request.urlopen(req, timeout=20).read())
-        for m in j.get('mediaDetails') or []:
-            if m.get('media_url_https'):
-                return m['media_url_https']
-        for m in j.get('photos') or []:
-            if m.get('url'):
-                return m['url']
-        if (j.get('video') or {}).get('poster'):
-            return j['video']['poster']
-    except Exception:
-        pass
-    return None
-
 # 협업·시딩 게시물 미리보기 (docs/data/thumbs/c_<플랫폼>_<번호>.jpg, 키는 시딩 관리의 소재 키와 같다)
 ok = fail = 0
 for name, pre in (('instagram', 'ig'), ('x', 'x'), ('tiktok', 'tt')):
@@ -54,8 +37,6 @@ for name, pre in (('instagram', 'ig'), ('x', 'x'), ('tiktok', 'tt')):
         if os.path.exists(path):
             continue
         img = e.get('img')
-        if not img and pre == 'x':
-            img = x_media(i)
         if not img:
             continue
         try:

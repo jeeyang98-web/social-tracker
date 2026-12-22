@@ -55,9 +55,9 @@ export async function runActor(actor, input, { maxWaitMin = 15 } = {}) {
 }
 
 // 오늘 다시 잴 게시물인지
-function due(post, rec) {
+function due(post, rec, retryNoImg = false) {
   if (!rec?.history?.length) return true;
-  if (rec.img === undefined) return true;   // 미리보기 이미지를 아직 안 받은 게시물은 한 번 더 잰다
+  if (rec.img === undefined || (retryNoImg && !rec.img && !rec.imgByUrl)) return true;   // 미리보기 이미지를 아직 안 받은 게시물은 한 번 더 잰다
   if (rec.history.at(-1).date === today) return false;
   const t = Date.parse(post.date || rec.publishedAt || '');
   if (Number.isFinite(t) && Date.now() - t < DAILY_WINDOW_DAYS * 86400e3) return true;
@@ -193,6 +193,15 @@ async function tiktok(collab) {
 
 // ---------- X ----------
 const tweetId = url => (String(url).match(/status(?:es)?\/(\d+)/) || [])[1] || null;
+// 게시물 대표 이미지: 수집기 버전에 따라 media 위치와 모양이 달라서 여러 곳을 본다
+function tweetImg(t) {
+  const lists = [t.extendedEntities?.media, t.entities?.media, t.media, t.photos, t.quote?.extendedEntities?.media];
+  for (const l of lists) for (const m of l || []) {
+    const u = typeof m === 'string' ? m : (m.media_url_https || m.thumbnail || m.url);
+    if (u && /^https:\/\/(pbs|video)\.twimg\.com\//.test(u)) return u;
+  }
+  return null;
+}
 
 async function x(keywords, collab) {
   const OUT = 'docs/data/x.json';
@@ -212,25 +221,19 @@ async function x(keywords, collab) {
     } catch (e) { console.error(`X "${kw}" 실패: ${e.message}`); }
   }
 
-  const targets = collab.filter(p => tweetId(p.url) && due(p, data.posts[tweetId(p.url)]));
+  const targets = collab.filter(p => tweetId(p.url) && due(p, data.posts[tweetId(p.url)], true));
   console.log(`X 협업 게시물 ${targets.length}/${collab.length}개 측정`);
   if (targets.length) {
     try {
-      // 이 수집기는 무료 플랜에서 게시물 주소 조회가 안 돼서, 작성자와 작성일(게시물 번호에 들어 있음)로 검색해 찾는다.
-      const day = d => new Date(d).toISOString().slice(0, 10);
-      const terms = targets.map(p => {
-        const ms = Number(BigInt(tweetId(p.url)) >> 22n) + 1288834974657;
-        const user = (p.url.match(/x\.com\/([\w]+)\/status/) || p.url.match(/twitter\.com\/([\w]+)\/status/) || [])[1] || p.account;
-        return `from:${user} since:${day(ms - 86400e3)} until:${day(ms + 2 * 86400e3)}`;
-      });
-      const items = await runActor(ACTORS.x, { searchTerms: terms, sort: 'Latest', maxItems: targets.length * 20 });
+      // 유료 플랜이라 게시물 주소로 바로 찾는다
+      const items = await runActor(ACTORS.x, { startUrls: targets.map(p => `https://x.com/i/status/${tweetId(p.url)}`), maxItems: targets.length + 5 });
+      if (process.env.APIFY_DEBUG) { const t = items[0]; console.log('X 미디어 샘플:', JSON.stringify({ e: t?.extendedEntities, m: t?.media, en: t?.entities?.media }).slice(0, 600)); }
       for (const p of targets) {
         const id = tweetId(p.url), m = items.find(t => String(t.id) === id);
         if (!m) { console.error(`X 못 찾음: ${p.url}`); continue; }
         const entry = (data.posts[id] ??= { history: [] });
         entry.publishedAt = m.createdAt || entry.publishedAt; entry.account = m.author?.userName || p.account;
-        const media = m.extendedEntities?.media?.[0] || m.entities?.media?.[0] || m.media?.[0];
-        entry.img = media?.media_url_https || (typeof media === 'string' ? media : null) || entry.img || '';
+        entry.img = tweetImg(m) || entry.img || ''; entry.imgByUrl = true;
         entry.text = Array.from(String(m.fullText || m.text || '').replace(/\s+/g, ' ').trim()).slice(0, 200).join('') || entry.text || '';
         pushHistory(entry, {
           views: num(m.viewCount), likes: num(m.likeCount) ?? 0, comments: num(m.replyCount) ?? 0,
