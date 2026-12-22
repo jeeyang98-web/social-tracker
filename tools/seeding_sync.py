@@ -71,6 +71,7 @@ def cmd_metrics(folder, out):
             # 날짜별 추이 그래프용 기록 (최근 120일)
             m['history'] = [{a: b for a, b in {'d': x.get('date'), 'v': x.get('views'), 'l': x.get('likes'), 'c': x.get('comments')}.items() if b is not None} for x in (e.get('history') or [])[-120:]]
             writes.append({'op': 'set', 'collection': 'seeding_metrics', 'doc_id': k, 'data': m})
+    writes = list({w['doc_id']: w for w in writes}.values())  # 같은 소재가 여러 캠페인 줄에 있어도 한 번만
     json.dump(writes, open(out, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
     print(f'성과 {len(writes)}개 → {out}')
 
