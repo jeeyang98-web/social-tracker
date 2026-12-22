@@ -69,6 +69,34 @@ import base64, os
 if os.path.exists('config/seeding_template.xlsx'):
     s = s.replace('<script type="application/json" id="collab-data">', '<script type="text/plain" id="seed-tpl">' + base64.b64encode(open('config/seeding_template.xlsx','rb').read()).decode() + '</script>\n<script type="application/json" id="collab-data">', 1)
 s = s.replace('<script type="application/json" id="collab-data">', f'<script type="application/json" id="avatar-data">{js(avatars)}</script>\n<script type="application/json" id="collab-data">', 1)
+
+# ---------- 협업 관리 탭: 시딩 관리 탭을 그대로 복제해 다른 데이터(collab)와 문구로 만든다 ----------
+def make_collab(s):
+    h0 = s.index('  <div class="tabpanel" id="tab-seeding" hidden>')
+    h1 = s.index('</dialog>\n  </div>\n', h0) + len('</dialog>\n  </div>\n')
+    j0 = s.index('<script>\n// ---------- 시딩 관리')
+    j1 = s.index('</script>', j0) + len('</script>')
+    html, code = s[h0:h1], s[j0:j1]
+    css = '\n'.join(l for l in s[:s.index('</style>')].split('\n') if '#sd-' in l)
+    def ids(t):
+        t = re.sub(r"""(['"#(`])sd-""", r'\1cb-', t)
+        t = t.replace('data-sd', 'data-cb')
+        t = re.sub(r'\b(d|dataset)\.sd([a-z])', r'\1.cb\2', t)
+        return t.replace('tab-seeding', 'tab-collab')
+    words = [('h-seed', 'h-collab'), ('h-sdcmp', 'h-cbcmp'),
+             ("db.doc('seeding/", "db.doc('collab/"), ("collection('seeding')", "collection('collab')"), ('seeding_meta/', 'collab_meta/'),
+             ('<h2 id="h-collab">시딩 관리</h2>', '<h2 id="h-collab">협업 관리</h2>'),
+             ('연락 중인 인플루언서와 진행 현황, 업로드된 소재의 성과를 한 곳에서 봐요.', '비용을 주고 진행하는 유료 협업의 계약·진행 현황과 업로드된 콘텐츠의 성과를 한 곳에서 봐요.'),
+             ("const ST = ['연락 전','연락 중','협의 완료','제품 발송','업로드 완료','보류·거절'];", "const ST = ['섭외 전','협의 중','계약 완료','제작 중','업로드 완료','보류·취소'];"),
+             ('시딩 목록', '협업 목록'), ('시딩목록', '협업목록'), ('시딩 검색', '협업 검색'), ('시딩 입력', '협업 입력'), ('// ---------- 시딩 관리', '// ---------- 협업 관리 (시딩 관리 복제)'), ('시딩_일괄등록_양식', '협업_일괄등록_양식'), ('립칠러 1월 시딩', '1월 유료 협업')]
+    html, code, css = ids(html), ids(code), ids(css)
+    for x, y in words:
+        html, code = html.replace(x, y), code.replace(x, y)
+    s = s[:h1] + html + s[h1:]
+    j1 += len(html)
+    s = s[:j1] + '\n' + code + s[j1:]
+    return s.replace('</style>', css + '\n</style>', 1)
+s = make_collab(s)
 s = re.sub('[\ud800-\udfff\ufffd]', '', s)
 open('docs/radar.html', 'w', encoding='utf-8').write(s)
 n = sum(1 for q in out if 'asOf' in q)

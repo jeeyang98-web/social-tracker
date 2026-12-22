@@ -30,6 +30,7 @@ def rows(folder):
         if isinstance(d, dict):
             d = d.get('data', d) if 'handle' not in d else d
             if isinstance(d, dict) and d.get('handle'):
+                d['_src'] = 'collab' if f'{os.sep}collab{os.sep}' in f else 'seeding'   # 협업 관리 문서인지 시딩 관리 문서인지
                 out.append(d)
     return out
 
@@ -42,7 +43,7 @@ def cmd_config(folder):
             k = key(p.get('url'))
             if not k or k in have:
                 continue
-            cfg.append({'url': p['url'], 'creator': r['handle'], 'account': r['handle'], 'campaign': r.get('campaign') or '시딩', 'date': p.get('at'), 'platform': PF[k.split(':')[0]], 'source': 'seeding'})
+            cfg.append({'url': p['url'], 'creator': r['handle'], 'account': r['handle'], 'campaign': r.get('campaign') or ('협업' if r['_src'] == 'collab' else '시딩'), 'date': p.get('at'), 'platform': PF[k.split(':')[0]], 'source': r['_src']})
             have.add(k)
             added += 1
     json.dump(cfg, open('config/collab_posts.json', 'w', encoding='utf-8'), ensure_ascii=False, indent=1)

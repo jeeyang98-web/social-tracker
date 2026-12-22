@@ -51,6 +51,7 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .chip[aria-pressed="false"] .dot{opacity:.3}
 .box{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:12px;min-width:0}
 .box[hidden]{display:none}
+.sdcf[hidden]{display:none}
 .scroll{overflow-x:auto}
 table{border-collapse:collapse;width:100%;font-size:13px}
 th{font-weight:600;color:var(--muted);text-align:left;font-size:12px;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
@@ -520,6 +521,7 @@ button.ctile{border:0;width:100%;text-align:left;cursor:zoom-in;font:inherit;col
     <button type="button" role="tab" data-tab="bshare" aria-selected="false">브랜드 점유 현황</button>
     <button type="button" role="tab" data-tab="groups" aria-selected="false">인플루언서 그룹</button>
     <button type="button" role="tab" data-tab="seeding" aria-selected="false">시딩 관리</button>
+    <button type="button" role="tab" data-tab="collab" aria-selected="false">협업 관리</button>
     <button type="button" role="tab" data-tab="board" aria-selected="false">내 보드 <span class="count" id="board-count">0</span></button>
   </nav>
 
@@ -1538,7 +1540,7 @@ button.ctile{border:0;width:100%;text-align:left;cursor:zoom-in;font:inherit;col
 
   function showTab(id){
     document.querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === id));
-    ['radar','find','irank','crank','bshare','groups','seeding','board'].forEach(t => document.getElementById('tab-' + t).hidden = t !== id);
+    ['radar','find','irank','crank','bshare','groups','seeding','collab','board'].forEach(t => { const el = document.getElementById('tab-' + t); if (el) el.hidden = t !== id; });
     document.getElementById('radar-ctl').style.display = id === 'radar' ? 'contents' : 'none'; // 기간·플랫폼 버튼은 경쟁사 레이더 탭에만 적용돼서 그 탭에서만 보인다
     if (id === 'find' && !document.getElementById('find-results').hidden) renderFind();
     if (id === 'board') renderBoard();
@@ -2215,7 +2217,7 @@ button.ctile{border:0;width:100%;text-align:left;cursor:zoom-in;font:inherit;col
   render();
   renderBoard();
   const h = location.hash.slice(1);
-  if (['find','irank','crank','bshare','groups','seeding','board'].includes(h)) showTab(h);
+  if (['find','irank','crank','bshare','groups','seeding','collab','board'].includes(h)) showTab(h);
 })();
 </script>
 <script>
