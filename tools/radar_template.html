@@ -329,16 +329,20 @@ a{color:var(--accent);font-weight:600}
 .sdtop summary{cursor:pointer;font-size:13.5px;font-weight:600;display:flex;gap:8px;align-items:center;list-style:none}.sdtop summary::-webkit-details-marker{display:none}
 .sdtop summary::before{content:'▸';color:var(--muted);transition:transform .15s}.sdtop details[open] summary::before{transform:rotate(90deg)}.sdtop summary small{font-weight:400;color:var(--muted)}
 .tgrid{display:grid;grid-template-columns:repeat(5,minmax(150px,1fr));gap:10px;margin-top:10px;overflow-x:auto;padding-bottom:2px}
-.tcard{border:1px solid var(--line);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:8px;background:var(--surface-2,var(--surface));min-width:0}
-.tcard .th{display:flex;gap:8px;align-items:center;min-width:0}.tcard .th .avatar{flex:none}.tcard .th span{min-width:0;display:flex;flex-direction:column}
+.tcard{border:1px solid var(--line);border-radius:12px;padding:8px 8px 10px;display:flex;flex-direction:column;gap:8px;background:var(--surface);min-width:0}
+.tcard .tthumb{position:relative;aspect-ratio:4/5;border-radius:8px;overflow:hidden;background:linear-gradient(160deg,var(--accent-soft),var(--surface-2,var(--surface)));background-size:cover;background-position:center;padding:8px;display:flex;flex-direction:column;justify-content:flex-end}
+.tcard .tlink{position:absolute;inset:0;z-index:1}
+.tcard .rk{position:absolute;top:8px;left:8px;z-index:2;font-family:var(--mono);font-size:11px;font-weight:700;background:rgba(0,0,0,.55);color:#fff;border-radius:6px;min-width:22px;height:22px;display:grid;place-items:center;padding:0 5px;pointer-events:none}
+.tcard .timg{position:absolute;top:8px;right:8px;z-index:2;display:inline-flex;align-items:center;gap:4px;border:0;border-radius:6px;background:rgba(0,0,0,.45);color:#fff;font:inherit;font-size:11px;padding:4px 6px;cursor:pointer;opacity:0;transition:opacity .15s}
+.tcard .timg.empty{opacity:1;background:var(--surface);color:var(--muted);border:1px solid var(--line)}
+.tcard:hover .timg,.tcard .timg:focus-visible{opacity:1}
+.tcard .tcap{position:relative;font-size:12px;line-height:1.45;color:var(--fg);display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden}
+.tcard .th{display:flex;gap:8px;align-items:center;min-width:0;color:inherit;text-decoration:none;padding:0 2px}.tcard .th .avatar{flex:none;width:28px!important;height:28px!important}.tcard .th span{min-width:0;display:flex;flex-direction:column}
 .tcard .th b{font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tcard .th small{font-size:11px;color:var(--muted)}
-.tcard .tthumb{position:relative;display:flex;flex-direction:column;justify-content:space-between;aspect-ratio:4/5;border-radius:8px;overflow:hidden;background:linear-gradient(160deg,var(--accent-soft),var(--surface));background-size:cover;background-position:center;padding:8px;text-decoration:none;color:var(--fg)}
-.tcard .tthumb.img{color:#fff}.tcard .tthumb .tcap{font-size:12px;line-height:1.45;display:-webkit-box;-webkit-line-clamp:7;-webkit-box-orient:vertical;overflow:hidden;margin-top:8px}
-.tcard .tcap2{margin:0;font-size:11.5px;line-height:1.4;color:var(--muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.tcard .rk{font-family:var(--mono);font-size:11px;font-weight:700;background:var(--accent-soft);color:var(--accent);border-radius:4px;padding:1px 6px;align-self:flex-start}
-.tcard .big{font-size:20px;font-weight:700;line-height:1.1}.tcard .big small{display:block;font-size:11px;font-weight:400;color:var(--muted);margin-top:2px}
-.tcard .ms{font-size:11.5px;color:var(--muted);display:flex;gap:8px;flex-wrap:wrap}.tcard .ac{display:flex;gap:6px;margin-top:auto}
-.tcard .ac a,.tcard .ac button{font:inherit;font-size:11.5px;border:1px solid var(--line);background:var(--surface);color:var(--fg);border-radius:6px;padding:4px 8px;cursor:pointer;text-decoration:none}
+.tcard .tm{display:flex;align-items:flex-end;justify-content:space-between;gap:6px;padding:0 2px}
+.tcard .big{font-size:19px;font-weight:700;line-height:1}.tcard .big small{font-size:11px;font-weight:400;color:var(--muted);margin-left:4px}
+.tcard .ttr{border:0;background:none;font:inherit;font-size:11.5px;color:var(--muted);cursor:pointer;padding:2px 0;white-space:nowrap}.tcard .ttr:hover{color:var(--fg)}
+.tcard .ms{font-size:11.5px;color:var(--muted);display:flex;gap:10px;padding:0 2px}
 @media (max-width:720px){.tgrid{grid-template-columns:repeat(5,150px)}}
 .ccard{background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
 .ccard .ctile{aspect-ratio:4/5;max-width:100%;position:relative;padding:10px;display:flex;flex-direction:column;justify-content:space-between;color:#fff}
@@ -2526,15 +2530,17 @@ button.ctile{border:0;width:100%;text-align:left;cursor:zoom-in;font:inherit;col
       const a = by.get(c).sort((x, y) => y[key] - x[key] || y.v - x.v).slice(0, 5);
       return `<details open><summary>${esc(c)} <small>성과 수집 소재 ${by.get(c).length}개</small></summary><div class="tgrid">` + a.map((x, k) => {
         const pf = PF[x.r.pf] || PF.instagram, pic = AV[x.r.handle];
-        const av = pic ? `<span class="avatar" style="width:30px;height:30px;background:url(${pic}) center/cover"><span class="pf ${esc(x.r.pf)}">${pf[0]}</span></span>` : `<span class="avatar" style="width:30px;height:30px;background:var(--surface);color:var(--muted)">${esc((x.r.handle || '?')[0].toUpperCase())}<span class="pf ${esc(x.r.pf)}">${pf[0]}</span></span>`;
+        const av = pic ? `<span class="avatar" style="width:30px;height:30px;background:url(${pic}) center/cover"><span class="pf ${esc(x.r.pf)}">${pf[0]}</span></span>` : `<span class="avatar" style="width:30px;height:30px;background:var(--accent-soft);color:var(--fg);font-size:12px">${esc((x.r.handle || '?')[0].toUpperCase())}<span class="pf ${esc(x.r.pf)}">${pf[0]}</span></span>`;
         const big = key === 'e' ? fmt(x.e) : x.m.views != null ? fmt(x.m.views) : '-';
         const dt = x.m.publishedAt ? new Date(x.m.publishedAt) : null, ds = dt && !isNaN(dt) ? `${dt.getMonth() + 1}/${dt.getDate()} 게시` : '';
         const href = /^https:\/\//.test(x.p.url) ? esc(x.p.url) : '#', cap = x.m.text || '', th = x.p.thumb || x.m.thumb;
-        const tile = `<a class="tthumb${th ? ' img' : ''}" href="${href}" target="_blank" rel="noopener" title="원문 보기"${th ? ` style="background-image:url(${th})"` : ''}><span class="rk">${k + 1}위</span>${!th ? `<span class="tcap">${cap ? esc(cap) : '미리보기 준비 중'}</span>` : ''}</a>`;
-        return `<article class="tcard">${tile}${th && cap ? `<p class="tcap2">${esc(cap)}</p>` : ''}<a class="th acclink" href="${esc(profUrl(x.r.pf, x.r.handle))}" target="_blank" rel="noopener" style="color:inherit;text-decoration:none">${av}<span><b>${esc(x.r.handle)}</b><small>${pf[1]}</small></span></a>
-          <div class="big">${big}<small>${lab}</small></div>
-          <div class="ms">${key === 'e' ? `<span>▶ ${x.m.views != null ? fmt(x.m.views) : '-'}</span>` : ''}<span>♥ ${fmt(x.m.likes || 0)}</span><span>💬 ${fmt(x.m.comments || 0)}</span>${ds ? `<span>${ds}</span>` : ''}</div>
-          <div class="ac"><a href="${/^https:\/\//.test(x.p.url) ? esc(x.p.url) : '#'}" target="_blank" rel="noopener">원문 보기</a>${(x.m.history || []).length ? `<button type="button" data-sdtrend="${esc(x.r.id)}" data-i="${x.i}">추이</button>` : ''}<button type="button" data-sdimg="${esc(x.r.id)}" data-i="${x.i}" title="미리보기 이미지를 직접 넣어요">${th ? '이미지 바꾸기' : '이미지 넣기'}</button></div></article>`; }).join('') + '</div></details>'; }).join('') + '</div>';
+        const cam = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
+        const tile = `<div class="tthumb${th ? ' img' : ''}"${th ? ` style="background-image:url(${th})"` : ''}><a class="tlink" href="${href}" target="_blank" rel="noopener" aria-label="${esc(x.r.handle)} 원문 보기"></a><span class="rk">${k + 1}</span>
+          <button type="button" class="timg${th ? '' : ' empty'}" data-sdimg="${esc(x.r.id)}" data-i="${x.i}" title="${th ? '미리보기 이미지 바꾸기' : '미리보기 이미지 넣기'}" aria-label="${th ? '미리보기 이미지 바꾸기' : '미리보기 이미지 넣기'}">${cam}${th ? '' : '<span>이미지</span>'}</button>
+          ${!th ? `<span class="tcap">${cap ? esc(cap) : ''}</span>` : ''}</div>`;
+        return `<article class="tcard">${tile}<a class="th acclink" href="${esc(profUrl(x.r.pf, x.r.handle))}" target="_blank" rel="noopener">${av}<span><b>${esc(x.r.handle)}</b><small>${ds || pf[1]}</small></span></a>
+          <div class="tm"><div class="big">${big}<small>${lab}</small></div>${(x.m.history || []).length ? `<button type="button" class="ttr" data-sdtrend="${esc(x.r.id)}" data-i="${x.i}" title="날짜별 추이">추이 ›</button>` : ''}</div>
+          <div class="ms">${key === 'e' ? `<span>▶ ${x.m.views != null ? fmt(x.m.views) : '-'}</span>` : ''}<span>♥ ${fmt(x.m.likes || 0)}</span><span>💬 ${fmt(x.m.comments || 0)}</span></div></article>`; }).join('') + '</div></details>'; }).join('') + '</div>';
   }
   function renderCmp(){
     try { renderTop(); } catch (e) {}
