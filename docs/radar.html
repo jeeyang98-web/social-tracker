@@ -400,11 +400,12 @@ button.ctile{border:0;width:100%;text-align:left;cursor:zoom-in;font:inherit;col
 .sdpipe button{appearance:none;font:inherit;font-size:12.5px;border:1px solid var(--line);background:var(--surface);color:var(--fg);border-radius:99px;padding:6px 12px;cursor:pointer;display:inline-flex;gap:6px;align-items:center}
 .sdpipe button b{font-variant-numeric:tabular-nums}
 .sdpipe button[aria-pressed="true"]{background:linear-gradient(120deg,var(--lime),var(--neon));color:var(--on-lime);border-color:transparent}
-.sdbar{display:flex;gap:8px;flex-wrap:wrap}
+.sdbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .sdcamps{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.sdcamps .lab{font-size:12.5px;color:var(--muted);margin-right:4px}
 .sdcamps button{appearance:none;font:inherit;font-size:12.5px;border:1px solid var(--line);background:var(--surface-2);color:var(--fg);border-radius:8px;padding:5px 10px;cursor:pointer}
 .sdcamps button[aria-pressed="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
 .sdcamps .addc{background:none;border-style:dashed;color:var(--accent);font-weight:700}
+.sdcfbar .addc{appearance:none;font:inherit;font-size:12px;border:0;background:none;color:var(--accent);font-weight:700;cursor:pointer;padding:3px 4px;text-decoration:underline}
 .sdcamps input{font:inherit;font-size:12.5px;border:1px solid var(--line);border-radius:8px;padding:5px 8px;background:var(--surface);color:var(--fg);width:160px}
 .sdbar input{flex:1;min-width:180px;font:inherit;font-size:13px;color:var(--fg);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:7px 10px}
 .sdst{font-size:12px;font-weight:700;padding:3px 8px;border-radius:99px;border:0;font-family:inherit;cursor:pointer}
@@ -795,10 +796,9 @@ button.ctile{border:0;width:100%;text-align:left;cursor:zoom-in;font:inherit;col
         <div class="sdchart" id="sd-cmp"></div>
         <details><summary class="sub" style="cursor:pointer">표로 보기</summary><div class="box scroll" style="padding:0"><table id="sd-cmptbl"></table></div></details>
       </section>
-      <div class="sdpipe" id="sd-pipe" role="group" aria-label="진행 단계로 거르기"></div>
       <div class="sdcamps" id="sd-camps" role="group" aria-label="캠페인으로 거르기"></div>
-      <div class="sdbar"><input type="search" id="sd-q" placeholder="계정, 캠페인, 메모 검색" aria-label="시딩 검색"><select id="sd-pf" data-logo aria-label="플랫폼"><option value="all">전체 플랫폼</option><option value="instagram">인스타그램</option><option value="youtube">유튜브</option><option value="tiktok">틱톡</option><option value="x">X</option></select></div>
-      <div class="sdcfbar" id="sd-cfbar" hidden></div><div class="box scroll gtable" style="padding:0"><table id="sd-table"></table></div><div class="sdcf" id="sd-cf" hidden role="dialog" aria-label="열 필터"></div>
+      <div class="sdbar"><input type="search" id="sd-q" placeholder="계정, 캠페인, 담당, 메모 검색" aria-label="시딩 검색"><div class="sdcfbar" id="sd-cfbar" hidden></div><button type="button" class="gbtn ghost" data-sdexport>엑셀로 내보내기</button></div>
+      <div class="box scroll gtable" style="padding:0"><table id="sd-table"></table></div><div class="sdcf" id="sd-cf" hidden role="dialog" aria-label="열 필터"></div>
     </section>
     <dialog id="sd-dlg" class="pvdlg sddlg" aria-label="시딩 입력"></dialog>
   </div>
@@ -2283,11 +2283,11 @@ button.ctile{border:0;width:100%;text-align:left;cursor:zoom-in;font:inherit;col
     if (sd.camp !== 'all' && !camps.includes(sd.camp)) sd.camp = 'all';
     const cn = c => rows.filter(r => r.campaign === c).length;
     $('sd-camps').innerHTML = '<span class="lab">캠페인</span>' + `<button type="button" data-sdcamp="all" aria-pressed="${sd.camp === 'all'}">전체</button>` + camps.map(c => `<button type="button" data-sdcamp="${esc(c)}" aria-pressed="${sd.camp === c}">${esc(c)} · ${cn(c)}</button>`).join('') +
-      (addingCamp ? '<input id="sd-newcamp" placeholder="새 캠페인 이름" aria-label="새 캠페인 이름"><button type="button" class="addc" data-sdcampsave>추가</button>' : '<button type="button" class="addc" data-sdcampnew>＋ 캠페인</button>') + (camps.length ? '<button type="button" class="addc" data-sdcampedit>편집</button>' : '') + '<button type="button" class="addc" data-sdexport>엑셀로 내보내기</button>';
+      (addingCamp ? '<input id="sd-newcamp" placeholder="새 캠페인 이름" aria-label="새 캠페인 이름"><button type="button" class="addc" data-sdcampsave>추가</button>' : '<button type="button" class="addc" data-sdcampnew>＋ 캠페인</button>') + (camps.length ? '<button type="button" class="addc" data-sdcampedit>편집</button>' : '');
     if (addingCamp) setTimeout(() => $('sd-newcamp')?.focus());
     const base = rows.filter(r => (sd.camp === 'all' || r.campaign === sd.camp) && (sd.pf === 'all' || r.pf === sd.pf));
     const counts = ST.map((_, i) => base.filter(r => (r.status ?? 0) === i).length);
-    $('sd-pipe').innerHTML = `<button type="button" data-sdst="all" aria-pressed="${sd.st === 'all'}">전체 <b>${base.length}</b></button>` + ST.map((s, i) => `<button type="button" data-sdst="${i}" aria-pressed="${sd.st === String(i)}">${s} <b>${counts[i]}</b></button>`).join('');
+    if ($('sd-pipe')) $('sd-pipe').innerHTML = `<button type="button" data-sdst="all" aria-pressed="${sd.st === 'all'}">전체 <b>${base.length}</b></button>` + ST.map((s, i) => `<button type="button" data-sdst="${i}" aria-pressed="${sd.st === String(i)}">${s} <b>${counts[i]}</b></button>`).join('');
     const posts = base.flatMap(r => r.posts || []);
     let tv = 0, te = 0, measured = 0;
     for (const p of posts) { const m = mets[postKey(p.url)]; if (m) { measured++; tv += m.views || 0; te += (m.likes || 0) + (m.comments || 0); } }
