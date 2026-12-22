@@ -225,9 +225,17 @@ async function x(keywords, collab) {
   console.log(`X 협업 게시물 ${targets.length}/${collab.length}개 측정`);
   if (targets.length) {
     try {
-      // 유료 플랜이라 게시물 주소로 바로 찾는다
-      const items = await runActor(ACTORS.x, { startUrls: targets.map(p => `https://x.com/i/status/${tweetId(p.url)}`), maxItems: targets.length + 5 });
-      if (process.env.APIFY_DEBUG) { const t = items[0]; console.log('X 미디어 샘플:', JSON.stringify({ e: t?.extendedEntities, m: t?.media, en: t?.entities?.media }).slice(0, 600)); }
+      // 게시물 주소 조회는 이 수집기에서 결과가 오지 않아, 작성자와 작성일(게시물 번호에 들어 있음)로 검색해 찾는다.
+      const day = d => new Date(d).toISOString().slice(0, 10);
+      const terms = targets.map(p => {
+        const ms = Number(BigInt(tweetId(p.url)) >> 22n) + 1288834974657;
+        const user = (p.url.match(/x\.com\/([\w]+)\/status/) || p.url.match(/twitter\.com\/([\w]+)\/status/) || [])[1] || p.account;
+        return `from:${user} since:${day(ms - 86400e3)} until:${day(ms + 2 * 86400e3)}`;
+      });
+      const items = await runActor(ACTORS.x, { searchTerms: terms, sort: 'Latest', maxItems: targets.length * 20 });
+      // 이미지를 못 읽은 게시물의 media 모양을 기록해 둔다 (수집기 응답 형식 확인용)
+      for (const t of items.filter(t => targets.some(p => tweetId(p.url) === String(t.id)) && !tweetImg(t)).slice(0, 2))
+        console.log('X 이미지 없음 샘플:', JSON.stringify({ id: t.id, keys: Object.keys(t), e: t.extendedEntities, m: t.media, en: t.entities }).slice(0, 900));
       for (const p of targets) {
         const id = tweetId(p.url), m = items.find(t => String(t.id) === id);
         if (!m) { console.error(`X 못 찾음: ${p.url}`); continue; }
