@@ -1,0 +1,15 @@
+name: apify-cycle
+on: workflow_dispatch
+jobs:
+  c:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          curl -s -H "Authorization: Bearer $T" "https://api.apify.com/v2/users/me/usage/monthly" | jq -c '.data.dailyServiceUsages[]? | {d:.date[0:10], usd:.totalUsageCreditsUsd}'
+          echo ---RUNS
+          curl -s -H "Authorization: Bearer $T" "https://api.apify.com/v2/actor-runs?desc=1&limit=300" | jq -r '.data.items[] | [.startedAt[0:10], .actId, .status, (.usageTotalUsd // 0)] | @tsv' > runs.tsv
+          awk -F'\t' '{k=$1" "$2; s[k]+=$4; n[k]++} END {for (k in s) printf "%s %d %.4f\n", k, n[k], s[k]}' runs.tsv | sort
+          echo ---ACTORS
+          for a in $(cut -f2 runs.tsv | sort -u); do curl -s -H "Authorization: Bearer $T" "https://api.apify.com/v2/acts/$a" | jq -r '.data | "\(.id) \(.username)/\(.name)"'; done
+        env:
+          T: ${{ secrets.APIFY_TOKEN }}
