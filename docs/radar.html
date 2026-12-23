@@ -324,6 +324,7 @@ a{color:var(--accent);font-weight:600}
 .ctag.cat{background:var(--warn-soft);color:var(--warn)}
 .ctag.ad{background:var(--accent-soft);color:var(--accent);font-weight:600}
 .cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+.crtop{margin:0 0 12px;border-top:0;padding-top:14px}.crtop .tcard .th .avatar{display:grid;place-items:center;font-size:12px}
 #sd-top,.sdtop,.sdtop details{min-width:0;max-width:100%}.sdtop details{overflow:hidden}
 .sdtop{display:flex;flex-direction:column;gap:10px;margin-top:6px;padding-top:14px;border-top:1px solid var(--line)}
 .sdtop h3{margin:0;font-size:14px}.sdtop details{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--surface)}
@@ -744,6 +745,7 @@ header.top .ctlrow{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
     </details>
     <div class="gbar"><span></span><div class="controls"><select id="cr-group" aria-label="저장할 그룹"></select><span class="sub">행의 ＋를 누르면 그 계정을 그룹에 저장해요.</span></div></div>
     <p class="gmsg" id="cr-msg" role="status"></p>
+    <div id="cr-top5"></div>
     <div id="cr-out"></div>
     <dialog id="cr-preview" class="pvdlg" aria-label="콘텐츠 미리보기"></dialog>
     <p class="note" id="cr-note">예시 데이터예요. 브랜드·제품·유통사 태그는 실제 연결 시 캡션과 해시태그에서 뽑아요.</p>
@@ -2119,6 +2121,21 @@ header.top .ctlrow{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
     dlg.showModal();
   }
   document.getElementById('cr-preview').addEventListener('click', e => { if (e.target.id === 'cr-preview') e.target.close(); });
+  const TICO = {v:'<path d="M1.5 12S5.5 5 12 5s10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12z"/><circle cx="12" cy="12" r="3"/>', l:'<path d="M12 20s-7.5-4.6-7.5-10A4.2 4.2 0 0 1 12 7.4 4.2 4.2 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z"/>', c:'<path d="M4 5h16v11H9l-5 4z"/>', s:'<path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/>'};
+  const tstat = (k, val, hi) => `<span class="${hi ? 'hi' : ''}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${TICO[k]}</svg><b>${val}</b></span>`;
+  function renderCrTop5(list, mName){
+    const el = document.getElementById('cr-top5'); if (!el) return;
+    const a = list.slice(0, 5); if (!a.length) { el.innerHTML = ''; return; }
+    const d2 = d => d && !isNaN(d) ? `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}` : '';
+    const hiV = isViewType(crs.type);
+    el.innerHTML = `<section class="box sdtop crtop"><h3>상위 5개 콘텐츠 <small class="sub" style="font-weight:400">${mName} 기준</small></h3><div class="tgrid">` + a.map((x, k) => {
+      const pf = x.platform || 'instagram', h = x.creator.handle;
+      const sub = x.creator.persona && x.creator.persona !== '-' ? x.creator.persona : (fmtC(x.creator.followers) !== '-' ? '팔로워 ' + fmtC(x.creator.followers) : (plat(pf) || {}).name || pf);
+      return `<article class="tcard"><div class="thd"><a class="th acclink" href="${esc(profileUrl(pf, h))}" target="_blank" rel="noopener">${avatarHtml(x.creator, pf)}<span><b>${esc(h)}</b><small>${esc(sub)}</small></span></a>${x.url ? `<a class="ttr" href="${esc(x.url)}" target="_blank" rel="noopener" title="원본 보기" aria-label="원본 보기"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/></svg></a>` : ''}</div>
+        <div class="tthumb${x.thumb ? ' img' : ''}" style="background:${x.bg}"><button type="button" class="tlink" data-crprev="${esc(x.id)}" aria-label="콘텐츠 미리보기" style="border:0;background:none;cursor:pointer"></button><span class="rk">${k + 1}</span>${x.thumb ? '' : `<span class="tcap">${esc(capOf(x))}</span>`}</div>
+        <div class="tbody">${x.thumb ? `<p class="ttext">${esc(capOf(x))}</p>` : ''}<span class="tdate">${d2(x.date)}</span></div>
+        <div class="tstats">${tstat('v', x.views == null ? '-' : fmtC(x.views), hiV)}${tstat('l', fmtC(x.likes), !hiV)}${tstat('c', fmtC(x.comments), !hiV)}${tstat('s', x.shares == null ? '-' : fmtC(x.shares))}</div></article>`; }).join('') + '</div></section>';
+  }
   function renderCRank(){
     document.getElementById('cr-main').innerHTML = segHtml(MAINS, crs.main, 'crmain');
     document.getElementById('cr-cat').innerHTML = segHtml(catOpts, crs.cat, 'crcat');
@@ -2134,6 +2151,7 @@ header.top .ctlrow{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
     groupOptions('cr-group', CTPF[crs.type]);
     const mName = isViewType(crs.type) ? '조회 수' : '스코어';
     const tag = (arr, cls) => arr.length ? arr.slice(0, 2).map(x => `<span class="ctag ${cls || ''}">${esc(x)}</span>`).join(' ') + (arr.length > 2 ? ` <span class="ctag">+${arr.length - 2}</span>` : '') : '<span class="na">-</span>';
+    renderCrTop5(list, mName);
     const out = document.getElementById('cr-out');
     if (!list.length) { out.innerHTML = `<p class="empty">${crs.main === 'beauty' ? '조건에 맞는 콘텐츠가 없어요.' : '지금은 뷰티 대분류만 수집해요.'}</p>`; return; }
     if (crs.view === 'card') {
