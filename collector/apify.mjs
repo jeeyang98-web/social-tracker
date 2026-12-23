@@ -233,6 +233,17 @@ async function x(keywords, collab) {
         return `from:${user} since:${day(ms - 86400e3)} until:${day(ms + 2 * 86400e3)}`;
       });
       const items = await runActor(ACTORS.x, { searchTerms: terms, sort: 'Latest', maxItems: targets.length * 20 });
+      // 작성자 검색에서 빠진 게시물은 대화 번호(conversation_id = 원글 번호)로 한 번 더 찾는다.
+      // 결과 상한을 다른 사람의 게시물이 먼저 채우거나 검색이 들쭉날쭉해서 빠지는 경우가 있다.
+      const miss = targets.filter(p => !items.some(t => String(t.id) === tweetId(p.url)));
+      if (miss.length) {
+        try {
+          const more = await runActor(ACTORS.x, { searchTerms: miss.map(p => `conversation_id:${tweetId(p.url)}`), sort: 'Latest', maxItems: miss.length * 5 });
+          const got = more.filter(t => miss.some(p => tweetId(p.url) === String(t.id)));
+          console.log(`X 다시 찾기: ${miss.length}개 중 ${got.length}개`);
+          items.push(...got);
+        } catch (e) { console.error(`X 다시 찾기 실패: ${e.message}`); }
+      }
       // 이미지를 못 읽은 게시물의 media 모양을 기록해 둔다 (수집기 응답 형식 확인용)
       for (const t of items.filter(t => targets.some(p => tweetId(p.url) === String(t.id)) && !tweetImg(t)).slice(0, 2))
         console.log('X 이미지 없음 샘플:', JSON.stringify({ id: t.id, keys: Object.keys(t), e: t.extendedEntities, m: t.media, en: t.entities }).slice(0, 900));
