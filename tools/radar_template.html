@@ -489,6 +489,23 @@ button.ctile{border:0;width:100%;text-align:left;cursor:zoom-in;font:inherit;col
 .sdcmp{display:grid;gap:10px}
 .sdcmp .hd{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
 .sdtrend{font-size:11.5px;padding:1px 6px;border-radius:4px;border:1px solid var(--line);background:var(--surface);color:var(--fg);cursor:pointer;font-family:inherit}
+
+/* 정리: 탭 묶음, 접는 필터, 차분한 제목 */
+nav.tabs{align-items:center}
+nav.tabs .tabgrp{flex:none;font-size:11px;font-weight:700;color:var(--faint);letter-spacing:.04em;padding:0 4px 0 2px}
+nav.tabs .tabgrp.sep{margin-left:10px;padding-left:14px;border-left:1px solid var(--line)}
+details.rkmore>summary{cursor:pointer;font-size:12.5px;color:var(--muted);font-weight:600;list-style:none;padding:2px 0}
+details.rkmore>summary::-webkit-details-marker{display:none}
+details.rkmore>summary::before{content:'＋ '}details.rkmore[open]>summary::before{content:'－ '}
+details.rkmore[open]>summary{margin-bottom:8px}
+details.insight-box>summary{cursor:pointer;display:flex;align-items:baseline;gap:10px;list-style:none}
+details.insight-box>summary::-webkit-details-marker{display:none}
+details.insight-box>summary h2{margin:0}
+details.insight-box[open]>summary .sub{display:none}
+details.insight-box[open]>summary{margin-bottom:12px}
+a{color:var(--fg);font-weight:500;text-decoration:none}
+a:hover{color:var(--accent);text-decoration:underline}
+.pcol-empty{display:none!important}
 </style>
 
 <div class="wrap">
@@ -514,12 +531,14 @@ button.ctile{border:0;width:100%;text-align:left;cursor:zoom-in;font:inherit;col
   </header>
 
   <nav class="tabs" role="tablist" aria-label="화면">
+    <span class="tabgrp">분석</span>
     <button type="button" role="tab" data-tab="radar" aria-selected="true">경쟁사 레이더</button>
     <button type="button" role="tab" data-tab="find" aria-selected="false">인플루언서 찾기</button>
     <button type="button" role="tab" data-tab="irank" aria-selected="false">인플루언서 랭킹</button>
     <button type="button" role="tab" data-tab="crank" aria-selected="false">콘텐츠 랭킹</button>
     <button type="button" role="tab" data-tab="bshare" aria-selected="false">브랜드 점유 현황</button>
     <button type="button" role="tab" data-tab="groups" aria-selected="false">인플루언서 그룹</button>
+    <span class="tabgrp sep">운영</span>
     <button type="button" role="tab" data-tab="seeding" aria-selected="false">시딩 관리</button>
     <button type="button" role="tab" data-tab="collab" aria-selected="false">협업 관리</button>
     <button type="button" role="tab" data-tab="board" aria-selected="false">내 보드 <span class="count" id="board-count">0</span></button>
@@ -698,19 +717,18 @@ button.ctile{border:0;width:100%;text-align:left;cursor:zoom-in;font:inherit;col
       <div class="rkrow"><span class="rklab">대분류</span><div class="seg" id="cr-main"></div></div>
       <div class="rkrow"><span class="rklab">중분류</span><div class="seg wrapseg" id="cr-cat"></div></div>
       <div class="rkrow"><span class="rklab">콘텐츠 유형</span><select id="cr-type" data-logo aria-label="콘텐츠 유형"></select><span class="rklab" style="margin-left:12px">랭킹 집계 기간</span><select id="cr-week" aria-label="랭킹 집계 기간"></select></div>
-      <div class="rkrow"><span class="rklab">고급 필터</span>
+      <details class="rkmore"><summary>필터 더 보기</summary><div class="rkrow"><span class="rklab">고급 필터</span>
         <label class="rkmini">광고 구분<select id="cr-ad"><option value="all">전체</option><option value="ad">광고/협찬</option><option value="organic">비광고</option></select></label>
         <label class="rkmini">유통사<select id="cr-ret"></select></label>
         <label class="rkmini">사용언어<select id="cr-lang"><option value="all">전체</option><option value="ko">한국어</option><option value="ja">일본어</option><option value="en">영어</option></select></label>
-        <div class="seg" style="margin-left:auto" role="group" aria-label="보기 방식"><button type="button" data-crview="list" aria-pressed="true">목록형</button><button type="button" data-crview="card" aria-pressed="false">카드형</button></div>
-      </div>
+      </div></details>
     </section>
-    <div class="gbar" style="justify-content:flex-start"><b id="cr-count"></b><button type="button" class="ghost trbtn" id="cr-tr" data-crtr hidden aria-pressed="false">한국어로 번역</button><span class="sub" id="cr-trmsg"></span><span class="sub" style="margin-left:auto">분석 완료 콘텐츠 기준 상위 100개</span></div>
-    <section class="box insight-box" aria-labelledby="h-ai">
-      <h2 id="h-ai">인사이트</h2>
+    <div class="gbar" style="justify-content:flex-start"><b id="cr-count"></b><button type="button" class="ghost trbtn" id="cr-tr" data-crtr hidden aria-pressed="false">한국어로 번역</button><span class="sub" id="cr-trmsg"></span><span class="sub" style="margin-left:auto">분석 완료 콘텐츠 기준 상위 100개</span><div class="seg" style="margin-left:12px" role="group" aria-label="보기 방식"><button type="button" data-crview="list" aria-pressed="true">목록형</button><button type="button" data-crview="card" aria-pressed="false">카드형</button></div></div>
+    <details class="box insight-box">
+      <summary><h2 id="h-ai">인사이트 질문</h2><span class="sub">눌러서 열기</span></summary>
       <div class="qchips" id="cr-qs"></div>
       <div id="cr-ans" class="ans"><p class="sub">궁금한 질문을 누르면 지금 조건의 콘텐츠를 분석해서 보여줘요.</p></div>
-    </section>
+    </details>
     <div class="gbar"><span></span><div class="controls"><select id="cr-group" aria-label="저장할 그룹"></select><span class="sub">행의 ＋를 누르면 그 계정을 그룹에 저장해요.</span></div></div>
     <p class="gmsg" id="cr-msg" role="status"></p>
     <div id="cr-out"></div>
@@ -723,10 +741,10 @@ button.ctile{border:0;width:100%;text-align:left;cursor:zoom-in;font:inherit;col
       <div class="rkrow"><span class="rklab">대분류</span><div class="seg" id="bs-main"></div></div>
       <div class="rkrow"><span class="rklab">중분류</span><div class="seg wrapseg" id="bs-cat"></div></div>
       <div class="rkrow"><span class="rklab">콘텐츠 유형</span><div class="seg" id="bs-type"></div><span class="rklab" style="margin-left:12px">랭킹 집계 기간</span><select id="bs-week" aria-label="랭킹 집계 기간"></select></div>
-      <div class="rkrow"><span class="rklab">고급 필터</span>
+      <details class="rkmore"><summary>필터 더 보기</summary><div class="rkrow"><span class="rklab">고급 필터</span>
         <label class="rkmini">광고 구분<select id="bs-ad"><option value="all">전체</option><option value="ad">광고/협찬</option><option value="organic">비광고</option></select></label>
         <label class="rkmini">유통사<select id="bs-ret"></select></label>
-      </div>
+      </div></details>
     </section>
     <p class="sub" id="bs-sum"></p>
     <div class="kpis" id="bs-kpi"></div>
@@ -1282,11 +1300,11 @@ button.ctile{border:0;width:100%;text-align:left;cursor:zoom-in;font:inherit;col
     const el = document.getElementById('fmt');
     el.innerHTML = BRANDS.filter(b => state.on.has(b.id)).map(b => {
       const hits = posts.filter(p => p.brand === b.id && inRange(p) && p.mult >= 3);
-      if (!hits.length) return `<div class="fmt-row"><span class="bname"><span class="dot" style="background:var(--${b.id})"></span>${b.name}</span><span class="note">터진 게시물 없음</span></div>`;
+      if (!hits.length) return '';
       const segs = FORMATS.map(f => ({f, n: hits.filter(p => p.fmt === f.id).length})).filter(s => s.n);
       return `<div class="fmt-row"><span class="bname"><span class="dot" style="background:var(--${b.id})"></span>${b.name}</span>
         <div class="bar" role="img" aria-label="${b.name}: ${segs.map(s => s.f.name + ' ' + s.n + '개').join(', ')}">${segs.map(s => `<span style="width:${s.n/hits.length*100}%;background:${s.f.c}" title="${s.f.name} ${s.n}개"></span>`).join('')}</div></div>`;
-    }).join('');
+    }).join('') || '<p class="note">이 기간에는 평소의 3배 넘게 터진 게시물이 없어요.</p>';
     document.getElementById('fmt-legend').innerHTML = FORMATS.map(f => `<span><i style="background:${f.c}"></i>${f.name}</span>`).join('');
   }
 
@@ -2808,3 +2826,26 @@ button.ctile{border:0;width:100%;text-align:left;cursor:zoom-in;font:inherit;col
   new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => { if (n.nodeType === 1) { if (n.matches('select[data-logo]')) enhance(n); scan(n); } }))).observe(document.body, {childList:true, subtree:true});
 })();
 </script>
+<script>
+// 정리: 분석 탭의 표에서 모든 줄이 비어 있는 열(-, 0% 등)은 숨긴다. 표가 다시 그려질 때마다 다시 본다.
+(() => {
+  const EMPTY = new Set(['', '-', '—', '–', '▲0%', '▲ 0%', '▼0%', '+0%', '0%·']);
+  const blank = c => !c.querySelector('img,input,button,select,svg,canvas,a[href]') && EMPTY.has(c.textContent.replace(/\s+/g, ''));
+  function prune(t){
+    const rows = [...t.tBodies].flatMap(b => [...b.rows]); if (rows.length < 2) return;
+    const n = Math.max(...rows.map(r => r.cells.length));
+    for (let i = 0; i < n; i++) {
+      const cells = rows.map(r => r.cells[i]).filter(Boolean);
+      const hide = cells.length === rows.length && cells.every(c => c.colSpan === 1 && blank(c));
+      cells.forEach(c => c.classList.toggle('pcol-empty', hide));
+      [...(t.tHead?.rows || [])].forEach(r => { const h = r.cells[i]; if (h && h.colSpan === 1) h.classList.toggle('pcol-empty', hide); });
+    }
+  }
+  const ids = ['tab-radar', 'tab-find', 'tab-irank', 'tab-crank', 'tab-bshare'];
+  let q = 0; const run = () => { q = 0; ids.forEach(id => document.getElementById(id)?.querySelectorAll('table').forEach(prune)); };
+  const mo = new MutationObserver(() => { if (!q) q = requestAnimationFrame(run); });
+  ids.forEach(id => { const el = document.getElementById(id); if (el) mo.observe(el, {childList:true, subtree:true}); });
+  run();
+})();
+</script>
+
