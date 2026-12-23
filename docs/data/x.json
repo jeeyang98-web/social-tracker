@@ -24,6 +24,10 @@
    "2026-12-22": {
     "count": 2,
     "capped": false
+   },
+   "2026-12-23": {
+    "count": 3,
+    "capped": false
    }
   },
   "twoslashfour": {
@@ -50,6 +54,10 @@
    "2026-12-22": {
     "count": 24,
     "capped": false
+   },
+   "2026-12-23": {
+    "count": 40,
+    "capped": false
    }
   },
   "トゥースラッシュフォー": {
@@ -75,6 +83,10 @@
    },
    "2026-12-22": {
     "count": 2,
+    "capped": false
+   },
+   "2026-12-23": {
+    "count": 6,
     "capped": false
    }
   }
@@ -262,6 +274,14 @@
      "comments": 1,
      "shares": 10,
      "saves": 0
+    },
+    {
+     "date": "2026-12-24",
+     "views": 661,
+     "likes": 72,
+     "comments": 1,
+     "shares": 10,
+     "saves": 0
     }
    ],
    "publishedAt": "Sun Dec 20 09:03:54 +0000 2026",
@@ -287,6 +307,14 @@
      "comments": 1,
      "shares": 3,
      "saves": 0
+    },
+    {
+     "date": "2026-12-24",
+     "views": 237,
+     "likes": 8,
+     "comments": 1,
+     "shares": 7,
+     "saves": 0
     }
    ],
    "publishedAt": "Sun Dec 20 11:59:17 +0000 2026",
@@ -308,6 +336,14 @@
     {
      "date": "2026-12-23",
      "views": 1424,
+     "likes": 112,
+     "comments": 2,
+     "shares": 13,
+     "saves": 0
+    },
+    {
+     "date": "2026-12-24",
+     "views": 1469,
      "likes": 112,
      "comments": 2,
      "shares": 13,
@@ -337,6 +373,14 @@
      "comments": 1,
      "shares": 0,
      "saves": 0
+    },
+    {
+     "date": "2026-12-24",
+     "views": 82,
+     "likes": 0,
+     "comments": 1,
+     "shares": 0,
+     "saves": 0
     }
    ],
    "publishedAt": "Sun Dec 20 09:14:42 +0000 2026",
@@ -358,6 +402,14 @@
     {
      "date": "2026-12-23",
      "views": 1146,
+     "likes": 3,
+     "comments": 1,
+     "shares": 0,
+     "saves": 0
+    },
+    {
+     "date": "2026-12-24",
+     "views": 1248,
      "likes": 3,
      "comments": 1,
      "shares": 0,
@@ -387,6 +439,14 @@
      "comments": 0,
      "shares": 32,
      "saves": 2
+    },
+    {
+     "date": "2026-12-24",
+     "views": 1550,
+     "likes": 85,
+     "comments": 0,
+     "shares": 32,
+     "saves": 2
     }
    ],
    "publishedAt": "Fri Dec 18 11:50:32 +0000 2026",
@@ -408,6 +468,14 @@
     {
      "date": "2026-12-23",
      "views": 442,
+     "likes": 29,
+     "comments": 1,
+     "shares": 1,
+     "saves": 1
+    },
+    {
+     "date": "2026-12-24",
+     "views": 478,
      "likes": 29,
      "comments": 1,
      "shares": 1,
@@ -437,6 +505,14 @@
      "comments": 1,
      "shares": 31,
      "saves": 3
+    },
+    {
+     "date": "2026-12-24",
+     "views": 2096,
+     "likes": 192,
+     "comments": 1,
+     "shares": 31,
+     "saves": 3
     }
    ],
    "publishedAt": "Sun Dec 20 10:17:16 +0000 2026",
@@ -458,6 +534,14 @@
     {
      "date": "2026-12-23",
      "views": 1041,
+     "likes": 85,
+     "comments": 1,
+     "shares": 9,
+     "saves": 1
+    },
+    {
+     "date": "2026-12-24",
+     "views": 1062,
      "likes": 85,
      "comments": 1,
      "shares": 9,
@@ -487,6 +571,14 @@
      "comments": 0,
      "shares": 8,
      "saves": 1
+    },
+    {
+     "date": "2026-12-24",
+     "views": 3072,
+     "likes": 122,
+     "comments": 0,
+     "shares": 8,
+     "saves": 1
     }
    ],
    "publishedAt": "Wed Dec 02 08:09:40 +0000 2026",
@@ -508,6 +600,14 @@
     {
      "date": "2026-12-23",
      "views": 1302,
+     "likes": 70,
+     "comments": 0,
+     "shares": 4,
+     "saves": 0
+    },
+    {
+     "date": "2026-12-24",
+     "views": 1305,
      "likes": 70,
      "comments": 0,
      "shares": 4,
@@ -537,6 +637,14 @@
      "comments": 1,
      "shares": 13,
      "saves": 1
+    },
+    {
+     "date": "2026-12-24",
+     "views": 1282,
+     "likes": 142,
+     "comments": 1,
+     "shares": 13,
+     "saves": 1
     }
    ],
    "publishedAt": "Mon Dec 21 02:42:57 +0000 2026",
@@ -558,6 +666,14 @@
     {
      "date": "2026-12-23",
      "views": 21483,
+     "likes": 152,
+     "comments": 0,
+     "shares": 68,
+     "saves": 71
+    },
+    {
+     "date": "2026-12-24",
+     "views": 21496,
      "likes": 152,
      "comments": 0,
      "shares": 68,
@@ -587,6 +703,14 @@
      "comments": 4,
      "shares": 430,
      "saves": 999
+    },
+    {
+     "date": "2026-12-24",
+     "views": 535890,
+     "likes": 4135,
+     "comments": 4,
+     "shares": 430,
+     "saves": 997
     }
    ],
    "publishedAt": "Sun Dec 06 07:21:35 +0000 2026",
@@ -608,6 +732,14 @@
     {
      "date": "2026-12-23",
      "views": 187,
+     "likes": 22,
+     "comments": 1,
+     "shares": 2,
+     "saves": 0
+    },
+    {
+     "date": "2026-12-24",
+     "views": 201,
      "likes": 22,
      "comments": 1,
      "shares": 2,
@@ -637,6 +769,14 @@
      "comments": 1,
      "shares": 2,
      "saves": 0
+    },
+    {
+     "date": "2026-12-24",
+     "views": 162,
+     "likes": 16,
+     "comments": 1,
+     "shares": 2,
+     "saves": 0
     }
    ],
    "publishedAt": "Sun Dec 20 16:06:34 +0000 2026",
@@ -658,6 +798,14 @@
     {
      "date": "2026-12-23",
      "views": 133,
+     "likes": 3,
+     "comments": 1,
+     "shares": 1,
+     "saves": 0
+    },
+    {
+     "date": "2026-12-24",
+     "views": 160,
      "likes": 3,
      "comments": 1,
      "shares": 1,
@@ -687,6 +835,14 @@
      "comments": 0,
      "shares": 0,
      "saves": 0
+    },
+    {
+     "date": "2026-12-24",
+     "views": 359,
+     "likes": 10,
+     "comments": 0,
+     "shares": 0,
+     "saves": 0
     }
    ],
    "publishedAt": "Sat Dec 19 02:41:49 +0000 2026",
@@ -708,6 +864,14 @@
     {
      "date": "2026-12-23",
      "views": 312,
+     "likes": 24,
+     "comments": 0,
+     "shares": 2,
+     "saves": 0
+    },
+    {
+     "date": "2026-12-24",
+     "views": 339,
      "likes": 24,
      "comments": 0,
      "shares": 2,
@@ -737,6 +901,14 @@
      "comments": 1,
      "shares": 6,
      "saves": 0
+    },
+    {
+     "date": "2026-12-24",
+     "views": 645,
+     "likes": 38,
+     "comments": 1,
+     "shares": 6,
+     "saves": 0
     }
    ],
    "publishedAt": "Sat Dec 19 00:12:50 +0000 2026",
@@ -758,6 +930,14 @@
     {
      "date": "2026-12-23",
      "views": 1022,
+     "likes": 120,
+     "comments": 1,
+     "shares": 11,
+     "saves": 0
+    },
+    {
+     "date": "2026-12-24",
+     "views": 1040,
      "likes": 120,
      "comments": 1,
      "shares": 11,
@@ -787,6 +967,14 @@
      "comments": 1,
      "shares": 11,
      "saves": 0
+    },
+    {
+     "date": "2026-12-24",
+     "views": 490,
+     "likes": 70,
+     "comments": 1,
+     "shares": 11,
+     "saves": 0
     }
    ],
    "publishedAt": "Sun Dec 20 22:46:05 +0000 2026",
@@ -812,6 +1000,14 @@
      "comments": 1,
      "shares": 154,
      "saves": 1462
+    },
+    {
+     "date": "2026-12-24",
+     "views": 527799,
+     "likes": 2238,
+     "comments": 1,
+     "shares": 154,
+     "saves": 1459
     }
    ],
    "publishedAt": "Fri Nov 20 11:28:15 +0000 2026",
@@ -833,6 +1029,14 @@
     {
      "date": "2026-12-23",
      "views": 7313,
+     "likes": 71,
+     "comments": 0,
+     "shares": 2,
+     "saves": 3
+    },
+    {
+     "date": "2026-12-24",
+     "views": 7350,
      "likes": 71,
      "comments": 0,
      "shares": 2,
@@ -862,6 +1066,14 @@
      "comments": 2,
      "shares": 0,
      "saves": 0
+    },
+    {
+     "date": "2026-12-24",
+     "views": 280,
+     "likes": 5,
+     "comments": 2,
+     "shares": 0,
+     "saves": 0
     }
    ],
    "publishedAt": "Sun Dec 20 02:37:22 +0000 2026",
@@ -883,6 +1095,14 @@
     {
      "date": "2026-12-23",
      "views": 2294,
+     "likes": 32,
+     "comments": 0,
+     "shares": 5,
+     "saves": 5
+    },
+    {
+     "date": "2026-12-24",
+     "views": 2298,
      "likes": 32,
      "comments": 0,
      "shares": 5,
@@ -912,6 +1132,14 @@
      "comments": 0,
      "shares": 0,
      "saves": 0
+    },
+    {
+     "date": "2026-12-24",
+     "views": 1628,
+     "likes": 2,
+     "comments": 0,
+     "shares": 0,
+     "saves": 0
     }
    ],
    "publishedAt": "Mon Oct 26 10:07:34 +0000 2026",
@@ -933,6 +1161,14 @@
     {
      "date": "2026-12-23",
      "views": 13790,
+     "likes": 56,
+     "comments": 0,
+     "shares": 2,
+     "saves": 3
+    },
+    {
+     "date": "2026-12-24",
+     "views": 13793,
      "likes": 56,
      "comments": 0,
      "shares": 2,
@@ -962,6 +1198,14 @@
      "comments": 1,
      "shares": 12,
      "saves": 10
+    },
+    {
+     "date": "2026-12-24",
+     "views": 8591,
+     "likes": 76,
+     "comments": 1,
+     "shares": 12,
+     "saves": 10
     }
    ],
    "publishedAt": "Tue Oct 27 10:51:27 +0000 2026",
@@ -983,6 +1227,14 @@
     {
      "date": "2026-12-23",
      "views": 5389,
+     "likes": 12,
+     "comments": 1,
+     "shares": 0,
+     "saves": 3
+    },
+    {
+     "date": "2026-12-24",
+     "views": 5394,
      "likes": 12,
      "comments": 1,
      "shares": 0,
@@ -1012,6 +1264,14 @@
      "comments": 1,
      "shares": 2,
      "saves": 0
+    },
+    {
+     "date": "2026-12-24",
+     "views": 3337,
+     "likes": 13,
+     "comments": 1,
+     "shares": 2,
+     "saves": 0
     }
    ],
    "publishedAt": "Mon Oct 26 08:10:54 +0000 2026",
@@ -1033,6 +1293,14 @@
     {
      "date": "2026-12-23",
      "views": 2263,
+     "likes": 12,
+     "comments": 0,
+     "shares": 2,
+     "saves": 1
+    },
+    {
+     "date": "2026-12-24",
+     "views": 2274,
      "likes": 12,
      "comments": 0,
      "shares": 2,
@@ -1062,6 +1330,14 @@
      "comments": 1,
      "shares": 2,
      "saves": 2
+    },
+    {
+     "date": "2026-12-24",
+     "views": 3494,
+     "likes": 18,
+     "comments": 1,
+     "shares": 2,
+     "saves": 2
     }
    ],
    "publishedAt": "Mon Oct 26 12:28:59 +0000 2026",
@@ -1087,6 +1363,14 @@
      "comments": 0,
      "shares": 0,
      "saves": 1
+    },
+    {
+     "date": "2026-12-24",
+     "views": 2810,
+     "likes": 27,
+     "comments": 0,
+     "shares": 0,
+     "saves": 1
     }
    ],
    "publishedAt": "Mon Oct 26 12:15:08 +0000 2026",
@@ -1099,6 +1383,14 @@
    "history": [
     {
      "date": "2026-12-23",
+     "views": 1310,
+     "likes": 0,
+     "comments": 0,
+     "shares": 0,
+     "saves": 0
+    },
+    {
+     "date": "2026-12-24",
      "views": 1310,
      "likes": 0,
      "comments": 0,
@@ -1121,6 +1413,14 @@
      "comments": 1,
      "shares": 10,
      "saves": 0
+    },
+    {
+     "date": "2026-12-24",
+     "views": 450,
+     "likes": 45,
+     "comments": 1,
+     "shares": 11,
+     "saves": 0
     }
    ],
    "publishedAt": "Sat Dec 19 09:23:29 +0000 2026",
@@ -1138,6 +1438,14 @@
      "comments": 0,
      "shares": 58,
      "saves": 0
+    },
+    {
+     "date": "2026-12-24",
+     "views": 1142,
+     "likes": 82,
+     "comments": 0,
+     "shares": 58,
+     "saves": 0
     }
    ],
    "publishedAt": "Sun Dec 20 10:19:43 +0000 2026",
@@ -1148,5 +1456,5 @@
   }
  },
  "source": "apify",
- "updatedAt": "2026-12-23T06:09:50.529Z"
+ "updatedAt": "2026-12-23T20:53:22.379Z"
 }
