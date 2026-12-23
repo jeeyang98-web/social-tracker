@@ -1290,13 +1290,27 @@ header.top .ctlrow{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
   let trOn = false;
   const capOf = x => trOn && x.lang !== 'ko' && TR[x.id] ? TR[x.id] : x.caption;
   let sampleApi = null;
-  (async () => { try { sampleApi = await window.claude?.use?.('sample'); } catch {} if (sampleApi) document.querySelectorAll('[data-crtr]').forEach(b => b.hidden = false); })();
+  // 웹판처럼 Claude 번역이 없으면, 브라우저(크롬) 안에 들어 있는 번역기를 쓴다. 외부로 보내지 않고 기기 안에서 번역해요.
+  const BT = typeof self !== 'undefined' && 'Translator' in self ? self.Translator : null, btCache = {};
+  let btOk = false;
+  const trAvail = () => !!(sampleApi || btOk);
+  async function btFor(src){ if (!btCache[src]) btCache[src] = BT.create({sourceLanguage:src, targetLanguage:'ko'}); return btCache[src]; }
+  (async () => { try { sampleApi = await window.claude?.use?.('sample'); } catch {}
+    if (!sampleApi && BT) { try { const a = await BT.availability({sourceLanguage:'ja', targetLanguage:'ko'}); btOk = a && a !== 'unavailable'; } catch {} }
+    if (trAvail()) document.querySelectorAll('[data-crtr]').forEach(b => b.hidden = false); })();
   let trChain = Promise.resolve();
   function translateList(list, msgId, rerender){ trChain = trChain.then(() => translateNow(list, msgId, rerender)); return trChain; }
   async function translateNow(list, msgId, rerender){
     const need = list.filter(x => x.lang !== 'ko' && !TR[x.id] && x.caption && x.caption !== '(캡션 없음)');
     const msg = document.getElementById(msgId);
-    if (!need.length || !sampleApi || !trOn) return;
+    if (!need.length || !trAvail() || !trOn) return;
+    if (!sampleApi) { try {
+        for (let i = 0; i < need.length; i++) { const x = need[i]; if (!trOn) break; msg.textContent = `번역 중… ${i + 1}/${need.length}`;
+          const src = x.lang === 'ja' || x.lang === 'en' ? x.lang : 'ja';
+          try { TR[x.id] = await (await btFor(src)).translate(x.caption); } catch (e) { if (i === 0) throw e; }
+          if (i % 5 === 4 || i === need.length - 1) { saveTR(); rerender(); } }
+        msg.textContent = ''; } catch (e) { msg.textContent = '브라우저 번역기를 준비하지 못했어요. 크롬 최신 버전에서 다시 눌러 주세요.'; }
+      return; }
     try {
       for (let i = 0; i < need.length; i += 20) {
         msg.textContent = `번역 중… ${Math.min(i + 20, need.length)}/${need.length}`;
@@ -2265,7 +2279,7 @@ header.top .ctlrow{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
     const seg = [['score','점수순'],['likes','좋아요순'],['date','최신순']].map(([k,l]) => `<button type="button" data-bsdsort="${k}" aria-pressed="${srt === k}">${l}</button>`).join('');
     box.hidden = false;
     box.innerHTML = `<div class="bsd-head"><div><h2><span class="dot" style="background:${o.color};display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px"></span>${esc(o.b)} 연관 콘텐츠</h2><p class="sub">${WEEKS[bss.week].label} · 지금 필터 조건 기준 ${o.n}개 콘텐츠${rets.length ? ' · 유통사 ' + rets.slice(0, 4).map(esc).join(', ') : ''}</p></div>
-      <div class="controls"><span class="sub" id="bs-trmsg"></span><button type="button" class="ghost trbtn" data-crtr ${sampleApi ? '' : 'hidden'} aria-pressed="${trOn}">${trOn ? '원문 보기' : '한국어로 번역'}</button><div class="seg" role="group" aria-label="정렬">${seg}</div><button type="button" class="ghost" data-bsdclose>닫기</button></div></div>
+      <div class="controls"><span class="sub" id="bs-trmsg"></span><button type="button" class="ghost trbtn" data-crtr ${trAvail() ? '' : 'hidden'} aria-pressed="${trOn}">${trOn ? '원문 보기' : '한국어로 번역'}</button><div class="seg" role="group" aria-label="정렬">${seg}</div><button type="button" class="ghost" data-bsdclose>닫기</button></div></div>
       <div class="bsd-stats"><div><small>콘텐츠 점유율</small><b>${fmtP(o.scs)}</b></div><div><small>콘텐츠 수</small><b>${o.n}</b></div><div><small>발행 계정</small><b>${accs}</b></div><div><small>총 조회수</small><b>${fmtN(sumV)}</b></div><div><small>총 반응(좋아요+댓글)</small><b>${fmtN(sumE)}</b></div><div><small>광고 비율</small><b>${adp.toFixed(1)}%</b></div></div>
       <div class="cgrid">${items.map((x,i) => `<article class="ccard"><button type="button" class="ctile${x.thumb ? ' has-img' : ''}" data-crprev="${esc(x.id)}" style="background:${x.bg}" aria-label="콘텐츠 미리보기"><b>${i + 1}</b><span>${esc(capOf(x))}</span></button><div class="cbody">
         <div class="pmeta"><span>${plink(x.platform, x.creator.handle, '@' + esc(x.creator.handle))}</span><span>${ymd(x.date)}${x.url ? ` · <a href="${esc(x.url)}" target="_blank" rel="noopener">원본</a>` : ''}</span></div>
