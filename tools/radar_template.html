@@ -330,20 +330,25 @@ a{color:var(--accent);font-weight:600}
 .sdtop summary{cursor:pointer;font-size:13.5px;font-weight:600;display:flex;gap:8px;align-items:center;list-style:none}.sdtop summary::-webkit-details-marker{display:none}
 .sdtop summary::before{content:'▸';color:var(--muted);transition:transform .15s}.sdtop details[open] summary::before{transform:rotate(90deg)}.sdtop summary small{font-weight:400;color:var(--muted)}
 .tgrid{display:grid;grid-template-columns:repeat(5,minmax(150px,1fr));gap:10px;margin-top:10px;overflow-x:auto;padding-bottom:2px}
-.tcard{border:1px solid var(--line);border-radius:12px;padding:8px 8px 10px;display:flex;flex-direction:column;gap:8px;background:var(--surface);min-width:0}
-.tcard .tthumb{position:relative;aspect-ratio:4/5;border-radius:8px;overflow:hidden;background:linear-gradient(160deg,var(--accent-soft),var(--surface-2,var(--surface)));background-size:cover;background-position:center;padding:8px;display:flex;flex-direction:column;justify-content:flex-end}
+.tcard{border:1px solid var(--line);border-radius:12px;padding:10px 0 0;display:flex;flex-direction:column;gap:0;background:var(--surface);min-width:0;overflow:hidden}
+.tcard .thd{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:0 10px 10px}
+.tcard .tthumb{position:relative;aspect-ratio:4/5;overflow:hidden;background:linear-gradient(160deg,var(--accent-soft),var(--surface-2,var(--surface)));background-size:cover;background-position:center;padding:8px;display:flex;flex-direction:column;justify-content:flex-end}
 .tcard .tlink{position:absolute;inset:0;z-index:1}
 .tcard .rk{position:absolute;top:8px;left:8px;z-index:2;font-family:var(--mono);font-size:11px;font-weight:700;background:rgba(0,0,0,.55);color:#fff;border-radius:6px;min-width:22px;height:22px;display:grid;place-items:center;padding:0 5px;pointer-events:none}
 .tcard .timg{position:absolute;top:8px;right:8px;z-index:2;display:inline-flex;align-items:center;gap:4px;border:0;border-radius:6px;background:rgba(0,0,0,.45);color:#fff;font:inherit;font-size:11px;padding:4px 6px;cursor:pointer;opacity:0;transition:opacity .15s}
 .tcard .timg.empty{opacity:1;background:var(--surface);color:var(--muted);border:1px solid var(--line)}
 .tcard:hover .timg,.tcard .timg:focus-visible{opacity:1}
 .tcard .tcap{position:relative;font-size:12px;line-height:1.45;color:var(--fg);display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden}
-.tcard .th{display:flex;gap:8px;align-items:center;min-width:0;color:inherit;text-decoration:none;padding:0 2px}.tcard .th .avatar{flex:none;width:28px!important;height:28px!important}.tcard .th span{min-width:0;display:flex;flex-direction:column}
-.tcard .th b{font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tcard .th small{font-size:11px;color:var(--muted)}
-.tcard .tm{display:flex;align-items:flex-end;justify-content:space-between;gap:6px;padding:0 2px}
-.tcard .big{font-size:19px;font-weight:700;line-height:1}.tcard .big small{font-size:11px;font-weight:400;color:var(--muted);margin-left:4px}
-.tcard .ttr{border:0;background:none;font:inherit;font-size:11.5px;color:var(--muted);cursor:pointer;padding:2px 0;white-space:nowrap}.tcard .ttr:hover{color:var(--fg)}
-.tcard .ms{font-size:11.5px;color:var(--muted);display:flex;gap:10px;padding:0 2px}
+.tcard .th{display:flex;gap:8px;align-items:center;min-width:0;color:inherit;text-decoration:none}.tcard .th .avatar{flex:none;width:32px!important;height:32px!important}.tcard .th span{min-width:0;display:flex;flex-direction:column}
+.tcard .th b{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tcard .th small{font-size:11px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tcard .ttr{flex:none;width:28px;height:28px;display:grid;place-items:center;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--muted);cursor:pointer;padding:0}.tcard .ttr:hover{color:var(--fg);border-color:var(--fg)}
+.tcard .tbody{padding:10px 10px 0;display:flex;flex-direction:column;gap:4px;min-height:0}
+.tcard .ttext{margin:0;font-size:12px;line-height:1.5;color:var(--muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.tcard .tdate{font-size:11px;color:var(--faint);font-family:var(--mono)}
+.tcard .tstats{display:grid;grid-template-columns:repeat(4,1fr);padding:10px 4px 12px;margin-top:auto}
+.tcard .tstats span{display:flex;flex-direction:column;align-items:center;gap:3px;color:var(--muted)}
+.tcard .tstats b{font-size:12px;font-weight:600;color:var(--fg)}
+.tcard .tstats span.hi b{font-weight:800}
 @media (max-width:720px){.tgrid{grid-template-columns:repeat(5,150px)}}
 .ccard{background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
 .ccard .ctile{aspect-ratio:4/5;max-width:100%;position:relative;padding:10px;display:flex;flex-direction:column;justify-content:space-between;color:#fff}
@@ -2576,9 +2581,13 @@ header.top .ctlrow{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
         const tile = `<div class="tthumb${th ? ' img' : ''}"${th ? ` style="background-image:url(${th})"` : ''}><a class="tlink" href="${href}" target="_blank" rel="noopener" aria-label="${esc(x.r.handle)} 원문 보기"></a><span class="rk">${k + 1}</span>
           <button type="button" class="timg${th ? '' : ' empty'}" data-sdimg="${esc(x.r.id)}" data-i="${x.i}" title="${th ? '미리보기 이미지 바꾸기' : '미리보기 이미지 넣기'}" aria-label="${th ? '미리보기 이미지 바꾸기' : '미리보기 이미지 넣기'}">${cam}${th ? '' : '<span>이미지</span>'}</button>
           ${!th ? `<span class="tcap">${cap ? esc(cap) : ''}</span>` : ''}</div>`;
-        return `<article class="tcard">${tile}<a class="th acclink" href="${esc(profUrl(x.r.pf, x.r.handle))}" target="_blank" rel="noopener">${av}<span><b>${esc(x.r.handle)}</b><small>${ds || pf[1]}</small></span></a>
-          <div class="tm"><div class="big">${big}<small>${lab}</small></div>${(x.m.history || []).length ? `<button type="button" class="ttr" data-sdtrend="${esc(x.r.id)}" data-i="${x.i}" title="날짜별 추이">추이 ›</button>` : ''}</div>
-          <div class="ms">${key === 'e' ? `<span>▶ ${x.m.views != null ? fmt(x.m.views) : '-'}</span>` : ''}<span>♥ ${fmt(x.m.likes || 0)}</span><span>💬 ${fmt(x.m.comments || 0)}</span></div></article>`; }).join('') + '</div></details>'; }).join('') + '</div>';
+        const ico = {v:'<path d="M1.5 12S5.5 5 12 5s10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12z"/><circle cx="12" cy="12" r="3"/>', l:'<path d="M12 20s-7.5-4.6-7.5-10A4.2 4.2 0 0 1 12 7.4 4.2 4.2 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z"/>', c:'<path d="M4 5h16v11H9l-5 4z"/>', s:'<path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/>'};
+        const stat = (k, val, hi) => `<span class="${hi ? 'hi' : ''}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${ico[k]}</svg><b>${val}</b></span>`;
+        const tr = (x.m.history || []).length ? `<button type="button" class="ttr" data-sdtrend="${esc(x.r.id)}" data-i="${x.i}" title="날짜별 추이" aria-label="날짜별 추이"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg></button>` : '';
+        const dfull = dt && !isNaN(dt) ? `${dt.getFullYear()}.${String(dt.getMonth() + 1).padStart(2, '0')}.${String(dt.getDate()).padStart(2, '0')}` : '';
+        return `<article class="tcard"><div class="thd"><a class="th acclink" href="${esc(profUrl(x.r.pf, x.r.handle))}" target="_blank" rel="noopener">${av}<span><b>${esc(x.r.handle)}</b><small>${esc(x.r.owner ? x.r.owner + ' 담당' : pf[1])}</small></span></a>${tr}</div>${tile}
+          <div class="tbody">${cap && th ? `<p class="ttext">${esc(cap)}</p>` : ''}${dfull ? `<span class="tdate">${dfull}</span>` : ''}</div>
+          <div class="tstats">${stat('v', x.m.views != null ? fmt(x.m.views) : '-', key === 'v')}${stat('l', fmt(x.m.likes || 0), key === 'e')}${stat('c', fmt(x.m.comments || 0), key === 'e')}${stat('s', x.m.shares != null ? fmt(x.m.shares) : '-')}</div></article>`; }).join('') + '</div></details>'; }).join('') + '</div>';
   }
   function renderCmp(){
     try { renderTop(); } catch (e) {}
