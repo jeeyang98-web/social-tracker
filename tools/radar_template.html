@@ -2633,17 +2633,18 @@ header.top .ctlrow{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
       const X = d => L + (W - L - R) * ((Date.parse(d) - t0) / Math.max(t1 - t0, 1)), Y = v => T + (H - T - B) * (1 - v / max);
       let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${nm} 추이">`;
       for (let k = 0; k <= 4; k++) { const gy = Y(max * k / 4); svg += `<line class="grid" x1="${L}" x2="${W - R}" y1="${gy}" y2="${gy}"/><text class="ax" x="${L - 6}" y="${gy + 4}" text-anchor="end">${short(max * k / 4)}</text>`; }
-      const ticks = [pts[0], pts[Math.floor(pts.length / 2)], pts[pts.length - 1]]; ticks.forEach((q, k) => { svg += `<text class="ax" x="${X(q.d)}" y="${H - 6}" text-anchor="${k === 0 ? 'start' : k === 2 ? 'end' : 'middle'}">${q.d.slice(5).replace('-', '.')}</text>`; });
+      const ti = [...new Set(pts.length > 4 ? [0, Math.floor(pts.length / 2), pts.length - 1] : pts.map((_, k) => k))]; ti.forEach(k => { const q = pts[k]; svg += `<text class="ax" x="${X(q.d)}" y="${H - 6}" text-anchor="${k === 0 ? 'start' : k === pts.length - 1 ? 'end' : 'middle'}">${q.d.slice(5).replace('-', '.')}</text>`; });
       svg += `<path class="ln" d="${pts.map((q, k) => (k ? 'L' : 'M') + X(q.d).toFixed(1) + ',' + Y(q[metric]).toFixed(1)).join('')}"/>`;
+      if (pts.length <= 14) pts.slice(0, -1).forEach(q => { svg += `<circle class="dot" cx="${X(q.d)}" cy="${Y(q[metric])}" r="3"/>`; });
       const last = pts[pts.length - 1]; svg += `<circle class="dot" cx="${X(last.d)}" cy="${Y(last[metric])}" r="4"/><text class="vl" x="${X(last.d) - 6}" y="${Y(last[metric]) - 10}" text-anchor="end">${fmt(last[metric])}</text>`;
-      svg += `<line class="xh" id="sd-xh" y1="${T}" y2="${H - B}" x1="-10" x2="-10"/><circle class="dot" id="sd-xd" r="4" cx="-10" cy="-10"/><rect x="${L}" y="${T}" width="${W - L - R}" height="${H - T - B}" fill="transparent" id="sd-hov"/>`;
+      svg += `<line class="xh" id="sd-xh" y1="${T}" y2="${H - B}" x1="-10" x2="-10" visibility="hidden"/><circle class="dot" id="sd-xd" r="4" cx="-10" cy="-10" visibility="hidden"/><rect x="${L}" y="${T}" width="${W - L - R}" height="${H - T - B}" fill="transparent" id="sd-hov"/>`;
       el.innerHTML = svg + '</svg><div class="sdtip" hidden></div>';
       const tip = el.querySelector('.sdtip'), sv = el.querySelector('svg');
       $('sd-hov').addEventListener('mousemove', e => { const b = sv.getBoundingClientRect(), sx = (e.clientX - b.left) * W / b.width;
         let best = pts[0]; for (const q of pts) if (Math.abs(X(q.d) - sx) < Math.abs(X(best.d) - sx)) best = q;
-        const px = X(best.d), py = Y(best[metric]); $('sd-xh').setAttribute('x1', px); $('sd-xh').setAttribute('x2', px); $('sd-xd').setAttribute('cx', px); $('sd-xd').setAttribute('cy', py);
+        const px = X(best.d), py = Y(best[metric]); $('sd-xh').setAttribute('x1', px); $('sd-xh').setAttribute('x2', px); $('sd-xd').setAttribute('cx', px); $('sd-xd').setAttribute('cy', py); $('sd-xh').setAttribute('visibility', 'visible'); $('sd-xd').setAttribute('visibility', 'visible');
         tip.textContent = `${best.d} · ${nm} ${fmt(best[metric])}`; tip.style.left = (px * b.width / W) + 'px'; tip.style.top = (py * b.height / H) + 'px'; tip.hidden = false; });
-      $('sd-hov').addEventListener('mouseleave', () => { tip.hidden = true; $('sd-xh').setAttribute('x1', -10); $('sd-xh').setAttribute('x2', -10); $('sd-xd').setAttribute('cx', -10); });
+      $('sd-hov').addEventListener('mouseleave', () => { tip.hidden = true; $('sd-xh').setAttribute('visibility', 'hidden'); $('sd-xd').setAttribute('visibility', 'hidden'); $('sd-xh').setAttribute('x1', -10); $('sd-xh').setAttribute('x2', -10); $('sd-xd').setAttribute('cx', -10); });
     };
     dlg._trendDraw = k => { metric = k; draw(); };
     dlg.showModal(); draw();
