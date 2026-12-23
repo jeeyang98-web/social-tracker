@@ -647,6 +647,7 @@ header.top .ctlrow{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
         <div class="side-top">
           <p class="big"><b id="r-count">0</b>명의 인플루언서</p>
           <p class="quote" id="r-quote"></p>
+          <p class="sub" id="r-miss" hidden></p>
           <div class="side-btns">
             <button type="button" class="soft" data-act="edit">검색조건 수정</button>
             <button type="button" class="soft" data-act="new">새로운 검색 시작</button>
@@ -999,7 +1000,7 @@ header.top .ctlrow{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
         er:avgOf(all.map(a => (a.l + a.c) / (a.v || fol) * 100)), adRate:Math.round(all.filter(a => a.ad).length / all.length * 100),
         cats, city:'', persona:(ps[0]?.ownerName || h) + (cats.length ? ' · ' + cats.slice(0, 2).join('·') : ''),
         country: jp || !kr ? 'JP' : 'KR', lang:[jp && '일본어', kr && '한국어'].filter(Boolean).concat(!jp && !kr ? ['일본어'] : []),
-        age:'-', growth:0, affiliate:false, withUs:pf === 'instagram' && collabSet.has(h), nposts:ps.length,
+        age:'-', growth:0, affiliate:false, withUs:pf === 'instagram' && collabSet.has(h), nposts:ps.length, hay:text.toLowerCase(),
         tone:[`hsl(${hue} 70% 60%)`, `hsl(${(hue + 40) % 360} 65% 42%)`],
         recent:all.slice().sort((a, b) => (b.v || b.l + b.c) - (a.v || a.l + a.c)).slice(0, 4).map(a => ({v:a.v || a.l + a.c, t:[...String(a.t)].slice(0, 60).join('')})),
         brands:[]});
@@ -1429,6 +1430,17 @@ header.top .ctlrow{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
     document.querySelectorAll('[data-mode]').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === m));
   }
 
+  // 한국어 검색어를 캡션에 실제로 쓰이는 일본어·영어 표현으로도 찾는다
+  const ALIAS = [
+    [/갸루|걸리시/, ['갸루','ギャル','gyaru','gal']], [/메이크업|화장/, ['메이크업','メイク','makeup','コスメ']], [/립|틴트/, ['립','リップ','ティント','lip']],
+    [/블러(셔|쉬)|치크/, ['블러','チーク','blush']], [/쿠션/, ['쿠션','クッション','cushion']], [/파운데이션/, ['파운데이션','ファンデ','foundation']],
+    [/아이섀도|섀도우/, ['섀도','アイシャドウ','シャドウ','eyeshadow']], [/스킨케어|기초/, ['스킨케어','スキンケア','skincare']], [/리뷰|후기/, ['리뷰','후기','レビュー','review']],
+    [/컨실러/, ['컨실러','コンシーラー','concealer']], [/선크림|자외선/, ['선크림','日焼け止め','sunscreen']], [/헤어/, ['헤어','ヘア','hair']], [/네일/, ['네일','ネイル','nail']],
+    [/한국|케이뷰티|k뷰티/i, ['韓国','kbeauty','k-beauty']], [/올리브영|올영/, ['올리브영','オリヤン','オリーブヤング','oliveyoung']], [/학생|대학생/, ['学生','大学生','jk','jd']],
+    [/출근|직장인|오피스/, ['オフィス','社会人','出勤','ol']], [/지뢰계/, ['地雷','地雷系']], [/양산형/, ['量産','量産型']], [/쿨톤/, ['ブルベ','쿨톤']], [/웜톤/, ['イエベ','웜톤']],
+  ];
+  const alias = w => { w = w.toLowerCase(); const hit = ALIAS.find(([re]) => re.test(w)); return hit ? [w, ...hit[1].map(x => x.toLowerCase())] : [w]; };
+
   // 문장 → 조건. 국가·규모·연령은 조건으로, 나머지 단어는 관련도 점수로
   function parse(q){
     const out = {country:null, tier:null, age:null, words:[]};
@@ -1458,8 +1470,9 @@ header.top .ctlrow{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
       list = list.filter(c => c !== ref).map(c => (c.score = c.cats.filter(x => ref.cats.includes(x)).length * 2 + (c.country === ref.country ? 2 : 0) + (tierOf(c.followers) === tierOf(ref.followers) ? 1 : 0), c)).filter(c => c.score >= 3);
     } else {
       const p = parse(q);
-      list = list.filter(c => (!p.country || c.country === p.country) && (!p.tier || tierOf(c.followers) === p.tier) && (!p.age || c.age === p.age));
-      list.forEach(c => { const hay = (c.persona + ' ' + c.cats.join(' ') + ' ' + c.handle).toLowerCase(); c.score = p.words.filter(w => hay.includes(w.toLowerCase())).length; });
+      list = list.filter(c => (!p.country || c.country === p.country) && (!p.tier || tierOf(c.followers) === p.tier) && (!p.age || c.age === p.age || c.age === '-'));
+      list.forEach(c => { const hay = (c.persona + ' ' + c.cats.join(' ') + ' ' + c.handle + ' ' + (c.hay || '')).toLowerCase(); c.score = p.words.filter(w => alias(w).some(a => hay.includes(a))).length; });
+      fs.miss = p.words.filter(w => !list.some(c => alias(w).some(a => (c.persona + ' ' + c.cats.join(' ') + ' ' + c.handle + ' ' + (c.hay || '')).toLowerCase().includes(a))));
       if (p.words.length) list = list.filter(c => c.score > 0);
     }
     return list;
@@ -1513,6 +1526,9 @@ header.top .ctlrow{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
     list.sort((a,b) => key(b) - key(a));
     document.getElementById('r-count').textContent = list.length.toLocaleString();
     const modeName = {prompt:'', brand:'브랜드 · ', similar:'유사 계정 · '}[fs.mode];
+    const miss = fs.mode === 'prompt' && fs.q.trim() ? (fs.miss || []) : [];
+    const rm = document.getElementById('r-miss'); rm.hidden = !miss.length;
+    rm.textContent = miss.length ? `수집된 게시물 중에 "${miss.join('", "')}"와 맞는 계정이 아직 없어서, 나머지 조건으로 찾았어요. 지금은 매주 모으는 뷰티 게시물을 올린 계정 안에서만 찾아요.` : '';
     document.getElementById('r-quote').textContent = fs.q.trim() ? `"${modeName}${fs.q.trim()}"` : `"${PNAME[fs.plat]} 전체"`;
     document.getElementById('r-plat').innerHTML = `<span class="pf ${fs.plat}">${plat(fs.plat).ab}</span>${PNAME[fs.plat]}`;
     document.getElementById('recs').innerHTML = RECS.map(r => `<button type="button" class="rec" data-rec="${r.id}" aria-pressed="${fs.rec.has(r.id)}">${r.name}</button>`).join('');
