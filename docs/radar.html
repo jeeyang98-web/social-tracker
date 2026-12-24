@@ -435,6 +435,7 @@ button.ctile{border:0;width:100%;text-align:left;cursor:zoom-in;font:inherit;col
 .sdbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .sdselbar[hidden]{display:none}.sdselbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:8px 12px;border-radius:10px;background:var(--accent-soft);font-size:13px}
 .sdselbar select{font:inherit;font-size:13px;color:var(--fg);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:6px 8px}
+#sd-pager{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 8px}#sd-pager:empty{display:none}
 #sd-table .sdck{width:34px;padding-right:0}#sd-table .sdck input{width:16px;height:16px;accent-color:var(--accent-ink,#5a7a00);cursor:pointer}#sd-table tr.sdsel td{background:var(--accent-soft)}
 .sdcamps{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.sdcamps .lab{font-size:12.5px;color:var(--muted);margin-right:4px}
 .sdcamps button{appearance:none;font:inherit;font-size:12.5px;border:1px solid var(--line);background:var(--surface-2);color:var(--fg);border-radius:8px;padding:5px 10px;cursor:pointer}
@@ -519,6 +520,7 @@ header.top .topctl{flex-direction:column;align-items:flex-end;gap:8px}
 header.top .ctlrow{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
 @media (max-width:640px){header.top .topctl{align-items:flex-start}header.top .ctlrow{justify-content:flex-start}}
 #cb-top,.sdtop,.sdtop details{min-width:0;max-width:100%}.sdtop details{overflow:hidden}
+#cb-pager{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 8px}#cb-pager:empty{display:none}
 #cb-table .sdck{width:34px;padding-right:0}#cb-table .sdck input{width:16px;height:16px;accent-color:var(--accent-ink,#5a7a00);cursor:pointer}#cb-table tr.sdsel td{background:var(--accent-soft)}
 </style>
 
@@ -863,7 +865,7 @@ header.top .ctlrow{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
       </section>
       <div class="sdcamps" id="sd-camps" role="group" aria-label="캠페인으로 거르기"></div>
       <div class="sdbar"><input type="search" id="sd-q" placeholder="계정, 캠페인, 담당, 메모 검색" aria-label="시딩 검색"><div class="sdcfbar" id="sd-cfbar" hidden></div><button type="button" class="gbtn ghost" data-sdexport>엑셀로 내보내기</button></div>
-      <div class="sdselbar" id="sd-selbar" hidden></div><div class="box scroll gtable" style="padding:0"><table id="sd-table"></table></div><div class="sdcf" id="sd-cf" hidden role="dialog" aria-label="열 필터"></div>
+      <div class="sdselbar" id="sd-selbar" hidden></div><div class="sdpager" id="sd-pager"></div><div class="box scroll gtable" style="padding:0"><table id="sd-table"></table></div><div class="sdcf" id="sd-cf" hidden role="dialog" aria-label="열 필터"></div>
     </section>
     <dialog id="sd-dlg" class="pvdlg sddlg" aria-label="시딩 입력"></dialog>
   </div>
@@ -884,7 +886,7 @@ header.top .ctlrow{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
       </section>
       <div class="sdcamps" id="cb-camps" role="group" aria-label="캠페인으로 거르기"></div>
       <div class="sdbar"><input type="search" id="cb-q" placeholder="계정, 캠페인, 담당, 메모 검색" aria-label="협업 검색"><div class="sdcfbar" id="cb-cfbar" hidden></div><button type="button" class="gbtn ghost" data-cbexport>엑셀로 내보내기</button></div>
-      <div class="sdselbar" id="cb-selbar" hidden></div><div class="box scroll gtable" style="padding:0"><table id="cb-table"></table></div><div class="sdcf" id="cb-cf" hidden role="dialog" aria-label="열 필터"></div>
+      <div class="sdselbar" id="cb-selbar" hidden></div><div class="sdpager" id="cb-pager"></div><div class="box scroll gtable" style="padding:0"><table id="cb-table"></table></div><div class="sdcf" id="cb-cf" hidden role="dialog" aria-label="열 필터"></div>
     </section>
     <dialog id="cb-dlg" class="pvdlg sddlg" aria-label="협업 입력"></dialog>
   </div>
@@ -2360,10 +2362,10 @@ header.top .ctlrow{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
   const cleanHandle = h => String(h || '').trim().replace(/^https?:\/\/[^/]+\/@?/, '').replace(/^@/, '').replace(/[/?#].*$/, '');
   const today = () => { const d = new Date(Date.now() + 9 * 3600e3); return d.toISOString().slice(0, 10); };
 
-  let shown = [], db = null, rows = [], mets = {}, ready = false, campMeta = [], campVer = false, addingCamp = false;
+  let shown = [], shownAll = [], db = null, rows = [], mets = {}, ready = false, campMeta = [], campVer = false, addingCamp = false;
   const allCamps = () => [...new Set([...campMeta, ...rows.map(r => r.campaign).filter(Boolean)])];
   async function addCamp(name){ name = String(name || '').trim(); if (!name || !db) return name; if (!allCamps().includes(name)) { campMeta = [...campMeta, name]; try { await db.doc('seeding_meta/campaigns').set({list:campMeta}); } catch (e) { setState('캠페인을 저장하지 못했어요.'); } } return name; }
-  const sd = {st:'all', q:'', camp:'all', pf:'all', sort:null, cf:{}, sel:new Set()};
+  const sd = {st:'all', q:'', camp:'all', pf:'all', sort:null, cf:{}, sel:new Set(), lim:20};
   const NOCAMP = '__none__', inCamp = r => sd.camp === 'all' || (sd.camp === NOCAMP ? !r.campaign : r.campaign === sd.camp);
   // 표 머리글 필터(엑셀처럼): 정렬 + 값 고르기
   const NONE = '(비어 있음)';
@@ -2463,11 +2465,13 @@ header.top .ctlrow{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
     const list = rows.filter(r => (sd.st === 'all' || String(r.status ?? 0) === sd.st) && inCamp(r) && (sd.pf === 'all' || r.pf === sd.pf) &&
       (!q || [r.handle, r.name, r.campaign, r.note, r.owner].join(' ').toLowerCase().includes(q)) && passCF(r))
       .sort((a, b) => { if (sd.sort) { const g = colOf(sd.sort.k).s, x = g(a), y = g(b); const d = typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(String(y), 'ko'); if (d) return d * sd.sort.dir; } return (b.updated || '').localeCompare(a.updated || ''); });
-    shown = list; cfBar(); selBar();
+    shownAll = list; shown = list.slice(0, sd.lim); cfBar(); selBar();
+    const LIMS = [20, 100, 500, 1000, 10000];
+    $('sd-pager').innerHTML = list.length ? `<span class="sub">${fmt(list.length)}명 중 ${fmt(shown.length)}명 표시</span><div class="seg" role="group" aria-label="한 번에 볼 줄 수">${LIMS.map(n => `<button type="button" data-sdlim="${n}" aria-pressed="${sd.lim === n}">${fmt(n)}개씩</button>`).join('')}</div>` : '';
     const head = headHtml();
     if (!ready) { $('sd-table').innerHTML = head + '<tbody><tr><td colspan="15" class="empty">불러오는 중이에요…</td></tr></tbody>'; return; }
     if (!list.length) { $('sd-table').innerHTML = head + `<tbody><tr><td colspan="15" class="empty">${rows.length ? '조건에 맞는 인플루언서가 없어요.' : '아직 등록된 인플루언서가 없어요. 오른쪽 위 ＋ 인플루언서 추가로 시작해 보세요.'}</td></tr></tbody>`; return; }
-    $('sd-table').innerHTML = head + '<tbody>' + list.map(r => {
+    $('sd-table').innerHTML = head + '<tbody>' + shown.map(r => {
       const t = totals(r), pf = PF[r.pf] || PF.instagram, pic = AV[r.handle];
       const av = pic ? `<span class="avatar" style="background:url(${pic}) center/cover"><span class="pf ${esc(r.pf)}">${pf[0]}</span></span>` : `<span class="avatar" style="background:var(--surface-2);color:var(--muted)">${esc((r.handle || '?')[0].toUpperCase())}<span class="pf ${esc(r.pf)}">${pf[0]}</span></span>`;
       const ps = (r.posts || []).map((p, i) => { const m = mets[postKey(p.url)];
@@ -2571,10 +2575,10 @@ header.top .ctlrow{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
   }
   // 지금 표에 보이는 목록(필터 그대로)을 엑셀로. 앞 열은 일괄 등록 양식과 같아서 고쳐서 다시 올릴 수 있다.
   async function exportList(){
-    if (!shown.length) return setState('내보낼 인플루언서가 없어요.');
+    if (!shownAll.length) return setState('내보낼 인플루언서가 없어요.');
     let X; try { X = await loadXlsx(); } catch (e) { return setState('엑셀을 만들지 못했어요. 인터넷 연결을 확인해 주세요.'); }
     const head = [...XCOLS, '조회 수', '좋아요', '댓글', '공유', '조회당 비용(원)', '성과 수집 소재 수'];
-    const body = shown.map(r => { const t = totals(r);
+    const body = shownAll.map(r => { const t = totals(r);
       return [(PF[r.pf] || PF.instagram)[1], r.handle || '', r.campaign || '', ST[r.status ?? 0] || '', r.contact || '', r.owner || '', r.fee ?? '', (r.posts || []).map(p => p.url).join('\n'), r.note || '',
         t.v ?? '', t.n ? t.l : '', t.n ? t.c : '', t.s ?? '', t.cpv == null ? '' : Math.round(t.cpv * 10) / 10, t.n]; });
     const ws = X.utils.aoa_to_sheet([head, ...body]);
@@ -2803,6 +2807,7 @@ header.top .ctlrow{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
     if (d.sdcfreset !== undefined) { const k = $('sd-cf').dataset.k; delete sd.cf[k]; if (sd.sort && sd.sort.k === k) sd.sort = null; $('sd-cf').hidden = true; render(); return; }
     if (d.sdcfclear !== undefined) { sd.cf = {}; sd.sort = null; $('sd-cf').hidden = true; render(); return; }
     if (d.sdcm) { cmpMetric = d.sdcm; renderCmp(); }
+    else if (d.sdlim) { sd.lim = +d.sdlim; render(); }
     else if (d.sdtrend) openTrend(d.sdtrend, +d.i);
     else if (d.sdimg) { if (!db) return setState('저장 기능을 아직 불러오지 못했어요.'); pickThumb(d.sdimg, +d.i); }
     else if (d.sdtm) { $('sd-dlg')._trendDraw(d.sdtm); }
@@ -2912,10 +2917,10 @@ header.top .ctlrow{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
   const cleanHandle = h => String(h || '').trim().replace(/^https?:\/\/[^/]+\/@?/, '').replace(/^@/, '').replace(/[/?#].*$/, '');
   const today = () => { const d = new Date(Date.now() + 9 * 3600e3); return d.toISOString().slice(0, 10); };
 
-  let shown = [], db = null, rows = [], mets = {}, ready = false, campMeta = [], campVer = false, addingCamp = false;
+  let shown = [], shownAll = [], db = null, rows = [], mets = {}, ready = false, campMeta = [], campVer = false, addingCamp = false;
   const allCamps = () => [...new Set([...campMeta, ...rows.map(r => r.campaign).filter(Boolean)])];
   async function addCamp(name){ name = String(name || '').trim(); if (!name || !db) return name; if (!allCamps().includes(name)) { campMeta = [...campMeta, name]; try { await db.doc('collab_meta/campaigns').set({list:campMeta}); } catch (e) { setState('캠페인을 저장하지 못했어요.'); } } return name; }
-  const sd = {st:'all', q:'', camp:'all', pf:'all', sort:null, cf:{}, sel:new Set()};
+  const sd = {st:'all', q:'', camp:'all', pf:'all', sort:null, cf:{}, sel:new Set(), lim:20};
   const NOCAMP = '__none__', inCamp = r => sd.camp === 'all' || (sd.camp === NOCAMP ? !r.campaign : r.campaign === sd.camp);
   // 표 머리글 필터(엑셀처럼): 정렬 + 값 고르기
   const NONE = '(비어 있음)';
@@ -3015,11 +3020,13 @@ header.top .ctlrow{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
     const list = rows.filter(r => (sd.st === 'all' || String(r.status ?? 0) === sd.st) && inCamp(r) && (sd.pf === 'all' || r.pf === sd.pf) &&
       (!q || [r.handle, r.name, r.campaign, r.note, r.owner].join(' ').toLowerCase().includes(q)) && passCF(r))
       .sort((a, b) => { if (sd.sort) { const g = colOf(sd.sort.k).s, x = g(a), y = g(b); const d = typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(String(y), 'ko'); if (d) return d * sd.sort.dir; } return (b.updated || '').localeCompare(a.updated || ''); });
-    shown = list; cfBar(); selBar();
+    shownAll = list; shown = list.slice(0, sd.lim); cfBar(); selBar();
+    const LIMS = [20, 100, 500, 1000, 10000];
+    $('cb-pager').innerHTML = list.length ? `<span class="sub">${fmt(list.length)}명 중 ${fmt(shown.length)}명 표시</span><div class="seg" role="group" aria-label="한 번에 볼 줄 수">${LIMS.map(n => `<button type="button" data-cblim="${n}" aria-pressed="${sd.lim === n}">${fmt(n)}개씩</button>`).join('')}</div>` : '';
     const head = headHtml();
     if (!ready) { $('cb-table').innerHTML = head + '<tbody><tr><td colspan="15" class="empty">불러오는 중이에요…</td></tr></tbody>'; return; }
     if (!list.length) { $('cb-table').innerHTML = head + `<tbody><tr><td colspan="15" class="empty">${rows.length ? '조건에 맞는 인플루언서가 없어요.' : '아직 등록된 인플루언서가 없어요. 오른쪽 위 ＋ 인플루언서 추가로 시작해 보세요.'}</td></tr></tbody>`; return; }
-    $('cb-table').innerHTML = head + '<tbody>' + list.map(r => {
+    $('cb-table').innerHTML = head + '<tbody>' + shown.map(r => {
       const t = totals(r), pf = PF[r.pf] || PF.instagram, pic = AV[r.handle];
       const av = pic ? `<span class="avatar" style="background:url(${pic}) center/cover"><span class="pf ${esc(r.pf)}">${pf[0]}</span></span>` : `<span class="avatar" style="background:var(--surface-2);color:var(--muted)">${esc((r.handle || '?')[0].toUpperCase())}<span class="pf ${esc(r.pf)}">${pf[0]}</span></span>`;
       const ps = (r.posts || []).map((p, i) => { const m = mets[postKey(p.url)];
@@ -3123,10 +3130,10 @@ header.top .ctlrow{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
   }
   // 지금 표에 보이는 목록(필터 그대로)을 엑셀로. 앞 열은 일괄 등록 양식과 같아서 고쳐서 다시 올릴 수 있다.
   async function exportList(){
-    if (!shown.length) return setState('내보낼 인플루언서가 없어요.');
+    if (!shownAll.length) return setState('내보낼 인플루언서가 없어요.');
     let X; try { X = await loadXlsx(); } catch (e) { return setState('엑셀을 만들지 못했어요. 인터넷 연결을 확인해 주세요.'); }
     const head = [...XCOLS, '조회 수', '좋아요', '댓글', '공유', '조회당 비용(원)', '성과 수집 소재 수'];
-    const body = shown.map(r => { const t = totals(r);
+    const body = shownAll.map(r => { const t = totals(r);
       return [(PF[r.pf] || PF.instagram)[1], r.handle || '', r.campaign || '', ST[r.status ?? 0] || '', r.contact || '', r.owner || '', r.fee ?? '', (r.posts || []).map(p => p.url).join('\n'), r.note || '',
         t.v ?? '', t.n ? t.l : '', t.n ? t.c : '', t.s ?? '', t.cpv == null ? '' : Math.round(t.cpv * 10) / 10, t.n]; });
     const ws = X.utils.aoa_to_sheet([head, ...body]);
@@ -3355,6 +3362,7 @@ header.top .ctlrow{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
     if (d.cbcfreset !== undefined) { const k = $('cb-cf').dataset.k; delete sd.cf[k]; if (sd.sort && sd.sort.k === k) sd.sort = null; $('cb-cf').hidden = true; render(); return; }
     if (d.cbcfclear !== undefined) { sd.cf = {}; sd.sort = null; $('cb-cf').hidden = true; render(); return; }
     if (d.cbcm) { cmpMetric = d.cbcm; renderCmp(); }
+    else if (d.cblim) { sd.lim = +d.cblim; render(); }
     else if (d.cbtrend) openTrend(d.cbtrend, +d.i);
     else if (d.cbimg) { if (!db) return setState('저장 기능을 아직 불러오지 못했어요.'); pickThumb(d.cbimg, +d.i); }
     else if (d.cbtm) { $('cb-dlg')._trendDraw(d.cbtm); }
