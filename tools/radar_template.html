@@ -1261,7 +1261,9 @@ header.top .ctlrow{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
   }
 
   // 캡션 번역: Claude에게 한국어 번역을 받아 이 브라우저에만 저장한다
-  const TR = (() => { try { return JSON.parse(localStorage.getItem('radar-tr') || '{}'); } catch { return {}; } })();
+  const TR = (() => { let t = {}; try { t = JSON.parse(localStorage.getItem('radar-tr') || '{}'); } catch {}
+    try { Object.assign(t, JSON.parse(document.getElementById('tr-data')?.textContent || '{}')); } catch {} return t; })();
+  const TR_PRE = Object.keys(TR).length > 0 && !!document.getElementById('tr-data');
   const saveTR = () => { try { localStorage.setItem('radar-tr', JSON.stringify(TR)); } catch {} };
   let trOn = false;
   const capOf = x => trOn && x.lang !== 'ko' && TR[x.id] ? TR[x.id] : x.caption;
@@ -1269,11 +1271,12 @@ header.top .ctlrow{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
   // 웹판처럼 Claude 번역이 없으면, 브라우저(크롬) 안에 들어 있는 번역기를 쓴다. 외부로 보내지 않고 기기 안에서 번역해요.
   const BT = typeof self !== 'undefined' && 'Translator' in self ? self.Translator : null, btCache = {};
   let btOk = false;
-  const trAvail = () => !!(sampleApi || btOk);
+  const trAvail = () => !!(sampleApi || btOk || TR_PRE);
   async function btFor(src){ if (!btCache[src]) btCache[src] = BT.create({sourceLanguage:src, targetLanguage:'ko'}); return btCache[src]; }
   (async () => { try { sampleApi = await window.claude?.use?.('sample'); } catch {}
     if (!sampleApi && BT) { try { const a = await BT.availability({sourceLanguage:'ja', targetLanguage:'ko'}); btOk = a && a !== 'unavailable'; } catch {} }
     if (trAvail()) document.querySelectorAll('[data-crtr]').forEach(b => b.hidden = false); })();
+  if (TR_PRE) document.querySelectorAll('[data-crtr]').forEach(b => b.hidden = false);
   let trChain = Promise.resolve();
   let trBusy = 0;
   const trMark = () => document.querySelectorAll('[data-crtr]').forEach(b => { b.classList.toggle('busy', trBusy > 0); if (trBusy > 0) b.textContent = '번역 중…'; else b.textContent = trOn ? '원문 보기' : '한국어로 번역'; });
@@ -1283,6 +1286,7 @@ header.top .ctlrow{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
     const need = list.filter(x => x.lang !== 'ko' && !TR[x.id] && x.caption && x.caption !== '(캡션 없음)');
     const msg = document.getElementById(msgId);
     if (!need.length || !trAvail() || !trOn) return;
+    if (!sampleApi && !btOk) return;
     if (!sampleApi) { try {
         for (let i = 0; i < need.length; i++) { const x = need[i]; if (!trOn) break; msg.textContent = `번역 중… ${i + 1}/${need.length}`;
           const src = x.lang === 'ja' || x.lang === 'en' ? x.lang : 'ja';

@@ -90,6 +90,12 @@ jobs:
         run: |
           pip install --quiet pillow
           python3 tools/thumbs.py
+      - name: 캡션 미리 번역
+        if: always()
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          if [ -n "$ANTHROPIC_API_KEY" ]; then pip install --quiet anthropic && python3 tools/translate.py || echo '번역 실패'; else echo 'ANTHROPIC_API_KEY 없음: 번역 건너뜀'; fi
       - name: 결과 커밋
         if: always()
         env:

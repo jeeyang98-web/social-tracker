@@ -65,6 +65,10 @@ s = re.sub(r'<script type="application/json" id="beauty-data">.*?</script>\n?', 
 if bd:
     s = s.replace('<script type="application/json" id="collab-data">', f'<script type="application/json" id="beauty-data">{js(bd)}</script>\n<script type="application/json" id="collab-data">', 1)
 s = re.sub(r'<script type="application/json" id="avatar-data">.*?</script>\n?', '', s, flags=re.S)
+s = re.sub(r'<script type="application/json" id="tr-data">.*?</script>\n?', '', s, flags=re.S)
+_tr = load('docs/data/translations.json', {})
+if _tr:
+    s = s.replace('<script type="application/json" id="collab-data">', f'<script type="application/json" id="tr-data">{js(_tr)}</script>\n<script type="application/json" id="collab-data">', 1)
 import base64, os
 if os.path.exists('config/seeding_template.xlsx'):
     s = s.replace('<script type="application/json" id="collab-data">', '<script type="text/plain" id="seed-tpl">' + base64.b64encode(open('config/seeding_template.xlsx','rb').read()).decode() + '</script>\n<script type="application/json" id="collab-data">', 1)
