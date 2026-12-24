@@ -1032,7 +1032,7 @@ header.top .ctlrow{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
         const base = mine.length > 1 ? avgOf(mine) : metric;
         posts.push({brand:b.id, creator:c, plat:pfOf(x), fmt:FMT_RULES.find(([, re]) => re.test(x.caption || ''))[0], product:x.sub && !x.sub.startsWith('기타') ? x.sub : x.cat,
           title:[...String(x.caption || '(캡션 없음)')].slice(0, 70).join(''), id:x.id, caption:x.caption || '', lang:langOf(x.caption), di, date:dates[di], views:metric, mult:base ? metric / base : 1,
-          er:(x.likes + x.comments) / ((x.reels && x.views) || c.followers) * 100, url:x.url, thumb:x.thumb || null, feed:!x.reels && x.views == null});
+          er:(x.likes + x.comments) / ((x.reels && x.views) || c.followers) * 100, url:x.url, bto:!!x.brandTagOnly, thumb:x.thumb || null, feed:!x.reels && x.views == null});
         if (!b.us && !c.brands.includes(b.id)) c.brands.push(b.id);
       });
     };
@@ -2026,7 +2026,7 @@ header.top .ctlrow{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
       contentsByWeek.push(w.items.filter(x => x.cat !== '기타').map(x => {
         const h = hashStr(x.owner || x.id) % 360;
         return {id:x.id, wi, ctype:x.ctype || (x.reels ? 'ig_reels' : 'ig_feed'), platform:x.platform || 'instagram', cat:x.cat, sub:x.sub, brands:x.brands, prods:[], rets:x.rets, ad:x.ad, reels:x.reels, views:x.views, likes:x.likes, comments:x.comments,
-          lang:langOf(x.caption), date:new Date(x.date), caption:x.caption || '(캡션 없음)', score:x.score, url:x.url, thumb:x.thumb || null, bg:x.thumb ? `url(${x.thumb}) center/cover, ${grad(hashStr(x.id))}` : grad(hashStr(x.id)),
+          lang:langOf(x.caption), date:new Date(x.date), caption:x.caption || '(캡션 없음)', score:x.score, url:x.url, bto:!!x.brandTagOnly, thumb:x.thumb || null, bg:x.thumb ? `url(${x.thumb}) center/cover, ${grad(hashStr(x.id))}` : grad(hashStr(x.id)),
           creator:{handle:x.owner || '알 수 없음', plat:x.platform || 'instagram', followers:BEAUTY.followers[x.owner] ?? null, persona:x.ownerName || '', withUs:x.withUs, tone:[`hsl(${h} 70% 60%)`, `hsl(${(h + 40) % 360} 65% 42%)`]}};
       }));
     });
@@ -2166,7 +2166,7 @@ header.top .ctlrow{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
   const fmtP = v => v <= 0 ? '0%' : v < 1 ? '1% 미만' : Math.round(v) + '%';
   function brandStats(week){
     const f = week == null ? bss : {...bss, week};
-    const list = (f.week < contentsByWeek.length ? filterContents(f) : []).filter(x => bss.pf === 'all' || (x.platform || 'instagram') === bss.pf);
+    const list = (f.week < contentsByWeek.length ? filterContents(f) : []).filter(x => !x.bto && (bss.pf === 'all' || (x.platform || 'instagram') === bss.pf));
     const reelsViews = list.filter(x => x.reels).reduce((s,x) => s + x.views, 0) || 1;
     const feedEng = list.filter(x => !x.reels).reduce((s,x) => s + x.likes + x.comments, 0) || 1;
     const m = new Map();

@@ -70,7 +70,8 @@ async function main() {
   if (data.weeks.some(w => w.start === wk.start) && !force) { console.log(`${wk.start} 주는 이미 수집됨`); return; }
 
   const seen = new Map();
-  for (const tag of cfg.hashtags) {
+  const brandTags = new Set(cfg.brandHashtags || []);
+  for (const tag of [...cfg.hashtags, ...brandTags]) {
     try {
       const items = await runActor(ACTOR, {
         directUrls: [`https://www.instagram.com/explore/tags/${tag}/`], resultsType: 'posts',
@@ -120,7 +121,7 @@ async function main() {
       platform: 'instagram', ctype: (m.type === 'Video' || m.productType === 'clips') ? 'ig_reels' : 'ig_feed',
       owner: m.ownerUsername || '', ownerName: m.ownerFullName || '', withUs: collabSet.has(String(m.ownerUsername || '').toLowerCase()), reels, views, likes, comments,
       caption: Array.from(String(m.caption || '').replace(/\s+/g, ' ').trim()).slice(0, 300).join(''),
-      tags: [...tags], ...classify(m.caption, m.hashtags, cfg),
+      tags: [...tags], brandTagOnly: tags.size > 0 && [...tags].every(t => brandTags.has(t)) || undefined, ...classify(m.caption, m.hashtags, cfg),
       score: reels ? (views || 0) : (likes + comments * 3) * 9,
     };
   }).sort((a, b) => b.score - a.score);
