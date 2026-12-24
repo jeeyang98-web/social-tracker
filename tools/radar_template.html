@@ -2352,6 +2352,8 @@ header.top .ctlrow{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
     {k:'v', n:'조회 수', num:1, s:r => totals(r).v ?? -1, f:r => totals(r).v != null ? '수집됨' : NONE},
     {k:'l', n:'좋아요', num:1, s:r => totals(r).n ? totals(r).l : -1, f:r => totals(r).n ? '수집됨' : NONE},
     {k:'c', n:'댓글', num:1, s:r => totals(r).n ? totals(r).c : -1, f:r => totals(r).n ? '수집됨' : NONE},
+    {k:'sh', n:'공유', num:1, s:r => totals(r).s ?? -1, f:r => totals(r).s != null ? '수집됨' : NONE},
+    {k:'cpv', n:'조회당 비용', num:1, s:r => totals(r).cpv ?? Infinity, f:r => totals(r).cpv != null ? '계산됨' : NONE},
     {k:'note', n:'메모', s:r => r.note || '', f:r => r.note ? '메모 있음' : NONE},
   ];
   const colOf = k => COLS.find(c => c.k === k);
@@ -2403,9 +2405,11 @@ header.top .ctlrow{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
       <button type="button" class="gbtn danger" data-sdseldel>선택한 ${n}명 삭제</button><button type="button" class="gbtn ghost" data-sdselclear>선택 해제</button>`;
   }
   function setState(t){ $('sd-state').textContent = t; }
-  function totals(r){ let v = 0, l = 0, c = 0, n = 0, hasV = false;
-    for (const p of r.posts || []) { const m = mets[postKey(p.url)]; if (!m) continue; n++; if (m.views != null) { v += m.views; hasV = true; } l += m.likes || 0; c += m.comments || 0; }
-    return {v:hasV ? v : null, l, c, n}; }
+  function totals(r){ let v = 0, l = 0, c = 0, sh = 0, n = 0, hasV = false, hasS = false;
+    for (const p of r.posts || []) { const m = mets[postKey(p.url)]; if (!m) continue; n++; if (m.views != null) { v += m.views; hasV = true; } if (m.shares != null) { sh += m.shares; hasS = true; } l += m.likes || 0; c += m.comments || 0; }
+    const cpv = r.fee > 0 && hasV && v > 0 ? r.fee / v : null;
+    return {v:hasV ? v : null, l, c, s:hasS ? sh : null, cpv, n}; }
+  const fmtCpv = x => x == null ? '-' : x >= 100 ? '₩' + fmt(Math.round(x)) : '₩' + x.toFixed(x >= 10 ? 0 : 1);
 
   function render(){
     try { renderCmp(); } catch (e) {}
@@ -2435,8 +2439,8 @@ header.top .ctlrow{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
       .sort((a, b) => { if (sd.sort) { const g = colOf(sd.sort.k).s, x = g(a), y = g(b); const d = typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(String(y), 'ko'); if (d) return d * sd.sort.dir; } return (b.updated || '').localeCompare(a.updated || ''); });
     shown = list; cfBar(); selBar();
     const head = headHtml();
-    if (!ready) { $('sd-table').innerHTML = head + '<tbody><tr><td colspan="13" class="empty">불러오는 중이에요…</td></tr></tbody>'; return; }
-    if (!list.length) { $('sd-table').innerHTML = head + `<tbody><tr><td colspan="13" class="empty">${rows.length ? '조건에 맞는 인플루언서가 없어요.' : '아직 등록된 인플루언서가 없어요. 오른쪽 위 ＋ 인플루언서 추가로 시작해 보세요.'}</td></tr></tbody>`; return; }
+    if (!ready) { $('sd-table').innerHTML = head + '<tbody><tr><td colspan="15" class="empty">불러오는 중이에요…</td></tr></tbody>'; return; }
+    if (!list.length) { $('sd-table').innerHTML = head + `<tbody><tr><td colspan="15" class="empty">${rows.length ? '조건에 맞는 인플루언서가 없어요.' : '아직 등록된 인플루언서가 없어요. 오른쪽 위 ＋ 인플루언서 추가로 시작해 보세요.'}</td></tr></tbody>`; return; }
     $('sd-table').innerHTML = head + '<tbody>' + list.map(r => {
       const t = totals(r), pf = PF[r.pf] || PF.instagram, pic = AV[r.handle];
       const av = pic ? `<span class="avatar" style="background:url(${pic}) center/cover"><span class="pf ${esc(r.pf)}">${pf[0]}</span></span>` : `<span class="avatar" style="background:var(--surface-2);color:var(--muted)">${esc((r.handle || '?')[0].toUpperCase())}<span class="pf ${esc(r.pf)}">${pf[0]}</span></span>`;
@@ -2447,7 +2451,7 @@ header.top .ctlrow{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
         <td><select class="sdst s${r.status ?? 0}" data-sdstatus="${esc(r.id)}" aria-label="${esc(r.handle)} 진행 현황">${ST.map((s, i) => `<option value="${i}"${(r.status ?? 0) === i ? ' selected' : ''}>${s}</option>`).join('')}</select></td>
         <td>${esc(r.contact || '-')}</td><td>${esc(r.owner || '-')}</td><td class="num">${r.fee ? fmt(r.fee) : '-'}</td>
         <td><div class="sdposts">${ps}<button type="button" class="sdlink" data-sdpost="${esc(r.id)}" style="text-align:left">＋ 소재 링크</button></div></td>
-        <td class="num">${t.n ? fmt(t.v) : '-'}</td><td class="num">${t.n ? fmt(t.l) : '-'}</td><td class="num">${t.n ? fmt(t.c) : '-'}</td>
+        <td class="num">${t.n ? fmt(t.v) : '-'}</td><td class="num">${t.n ? fmt(t.l) : '-'}</td><td class="num">${t.n ? fmt(t.c) : '-'}</td><td class="num">${t.s != null ? fmt(t.s) : '-'}</td><td class="num">${fmtCpv(t.cpv)}</td>
         <td style="white-space:normal;min-width:160px;max-width:240px">${esc(r.note || '')}</td>
         <td><button type="button" class="gbtn ghost" data-sdedit="${esc(r.id)}">수정</button></td></tr>`; }).join('') + '</tbody>';
   }
@@ -2543,10 +2547,10 @@ header.top .ctlrow{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
   async function exportList(){
     if (!shown.length) return setState('내보낼 인플루언서가 없어요.');
     let X; try { X = await loadXlsx(); } catch (e) { return setState('엑셀을 만들지 못했어요. 인터넷 연결을 확인해 주세요.'); }
-    const head = [...XCOLS, '조회 수', '좋아요', '댓글', '성과 수집 소재 수'];
+    const head = [...XCOLS, '조회 수', '좋아요', '댓글', '공유', '조회당 비용(원)', '성과 수집 소재 수'];
     const body = shown.map(r => { const t = totals(r);
       return [(PF[r.pf] || PF.instagram)[1], r.handle || '', r.campaign || '', ST[r.status ?? 0] || '', r.contact || '', r.owner || '', r.fee ?? '', (r.posts || []).map(p => p.url).join('\n'), r.note || '',
-        t.v ?? '', t.n ? t.l : '', t.n ? t.c : '', t.n]; });
+        t.v ?? '', t.n ? t.l : '', t.n ? t.c : '', t.s ?? '', t.cpv == null ? '' : Math.round(t.cpv * 10) / 10, t.n]; });
     const ws = X.utils.aoa_to_sheet([head, ...body]);
     ws['!cols'] = head.map(c => ({wch:c === '소재 링크' ? 50 : c === '메모' ? 30 : c === '캠페인·제품' ? 28 : 14}));
     const wb = X.utils.book_new(); X.utils.book_append_sheet(wb, ws, '시딩');
