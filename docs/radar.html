@@ -425,6 +425,7 @@ button.ctile{border:0;width:100%;text-align:left;cursor:zoom-in;font:inherit;col
 .pv-stats div{background:var(--surface-2);border-radius:10px;padding:8px 10px}.pv-stats small{display:block;color:var(--muted);font-size:12px}.pv-stats b{font-size:16px}
 .pv-cap{white-space:pre-wrap;line-height:1.6;margin:0;font-size:14px}
 .pv-tr{white-space:pre-wrap;line-height:1.6;margin:8px 0 0;font-size:13px;color:var(--muted);border-left:3px solid var(--accent);padding-left:10px}
+.trbtn.busy{opacity:.7;cursor:progress;animation:trp 1s ease-in-out infinite alternate}@keyframes trp{from{opacity:.45}to{opacity:.9}}
 .trbtn{margin-left:10px;padding:4px 12px;border-radius:99px;font-size:12px;cursor:pointer;border:1px solid var(--line);background:var(--surface);color:inherit}.trbtn[aria-pressed="true"]{background:var(--lime);color:var(--on-lime);border-color:var(--lime)}
 .pv-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:auto}.pv-foot small{color:var(--muted)}
 @media (max-width:640px){.pv{grid-template-columns:1fr}.pv-media{aspect-ratio:auto;height:260px}}
@@ -1301,7 +1302,10 @@ header.top .ctlrow{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
     if (!sampleApi && BT) { try { const a = await BT.availability({sourceLanguage:'ja', targetLanguage:'ko'}); btOk = a && a !== 'unavailable'; } catch {} }
     if (trAvail()) document.querySelectorAll('[data-crtr]').forEach(b => b.hidden = false); })();
   let trChain = Promise.resolve();
-  function translateList(list, msgId, rerender){ trChain = trChain.then(() => translateNow(list, msgId, rerender)); return trChain; }
+  let trBusy = 0;
+  const trMark = () => document.querySelectorAll('[data-crtr]').forEach(b => { b.classList.toggle('busy', trBusy > 0); if (trBusy > 0) b.textContent = '번역 중…'; else b.textContent = trOn ? '원문 보기' : '한국어로 번역'; });
+  new MutationObserver(() => { if (trBusy > 0) document.querySelectorAll('[data-crtr]:not(.busy)').forEach(b => { b.classList.add('busy'); b.textContent = '번역 중…'; }); }).observe(document.body, {childList:true, subtree:true});
+  function translateList(list, msgId, rerender){ trBusy++; trMark(); trChain = trChain.then(() => translateNow(list, msgId, rerender)).finally(() => { trBusy--; trMark(); }); return trChain; }
   async function translateNow(list, msgId, rerender){
     const need = list.filter(x => x.lang !== 'ko' && !TR[x.id] && x.caption && x.caption !== '(캡션 없음)');
     const msg = document.getElementById(msgId);
