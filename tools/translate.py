@@ -8,7 +8,7 @@ import json, os, re, sys
 import anthropic
 
 OUT = 'docs/data/translations.json'
-MODEL = os.environ.get('TRANSLATE_MODEL') or 'claude-opus-5-6'
+MODEL = os.environ.get('TRANSLATE_MODEL') or 'claude-haiku-5-5'  # 비용을 줄이려고 기본은 Haiku
 BATCH, MAX_PER_RUN = 40, int(os.environ.get('TRANSLATE_MAX') or 800)
 
 
