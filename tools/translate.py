@@ -59,9 +59,10 @@ def main():
     for i in range(0, len(need), BATCH):
         batch = dict(need[i:i + BATCH])
         try:
+            # Haiku 에는 서버 측 대체 모델(fallbacks)이 없어서 다른 모델일 때만 붙인다
+            extra = {} if 'haiku' in MODEL else {'betas': ['server-side-fallback-2026-07-01'], 'fallbacks': 'default'}
             r = client.beta.messages.create(
-                model=MODEL, max_tokens=16000,
-                betas=['server-side-fallback-2026-07-01'], fallbacks='default',
+                model=MODEL, max_tokens=16000, **extra,
                 output_config={'effort': 'low'},
                 system='너는 일본·영어권 SNS 뷰티 게시물 캡션을 한국어로 옮기는 번역가야. 자연스러운 한국어로 번역하고, 해시태그는 #을 붙인 채 한국어로 옮기고, 브랜드명·제품명·계정명은 원문 그대로 둬. 이모지는 그대로 둬. 입력과 같은 id를 키로, 번역문을 값으로 하는 JSON 객체 하나만 답해.',
                 messages=[{'role': 'user', 'content': json.dumps(batch, ensure_ascii=False)}],
