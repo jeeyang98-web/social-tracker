@@ -486,7 +486,8 @@
   "xKeep": 800,
   "xDaily": true,
   "xPerQuery": 50,
-  "poolTotal": 300,
+  "poolTotal": 200,
   "discoverEvery": 2,
-  "xDaySpan": 2
+  "xDaySpan": 2,
+  "tiktokAccountsEvery": 2
 }

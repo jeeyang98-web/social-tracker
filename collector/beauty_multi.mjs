@@ -82,7 +82,8 @@ async function tiktok(cfg, wk) {
     const got = await runActor('clockworks~tiktok-scraper', { hashtags: cfg.tiktokHashtags || cfg.hashtags, resultsPerPage: cfg.tiktokPerTag || 30, ...NO_DL });
     // 지켜보는 틱톡 계정의 지난주 영상
     const accs = (cfg.tiktokAccounts || []).filter(a => /^[A-Za-z0-9._]{1,30}$/.test(a));
-    if (accs.length) {
+    const wkNo = Math.floor(Date.parse(wk.start) / (7 * 864e5)), every = cfg.tiktokAccountsEvery || 1;
+    if (accs.length && (wkNo % every === 0 || process.env.BEAUTY_FORCE === '1')) {
       try {
         const pg = await runActor('clockworks~tiktok-scraper', { profiles: accs, profileScrapeSections: ['videos'], profileSorting: 'latest',
           resultsPerPage: cfg.tiktokPerAccount || 10, oldestPostDateUnified: new Date(wk.from).toISOString().slice(0, 10), ...NO_DL }, { maxWaitMin: 30 });
