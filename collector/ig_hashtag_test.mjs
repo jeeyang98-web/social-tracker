@@ -6,7 +6,7 @@ const limit = Number(process.env.TEST_LIMIT || 30);
 const since = Date.now() - 8 * 86400e3;
 for (const tag of tags) {
   try {
-    const items = await runActor('apify~instagram-hashtag-scraper', { hashtags: [tag], resultsType: 'posts', resultsLimit: limit });
+    const items = await runActor('apify~instagram-hashtag-scraper', { hashtags: [tag], resultsType: 'posts', resultsLimit: limit, ...JSON.parse(process.env.TEST_EXTRA || '{}') });
     const ok = items.filter(m => m.shortCode && !m.error), recent = ok.filter(m => Date.parse(m.timestamp || '') >= since);
     const ds = ok.map(m => (m.timestamp || '').slice(0, 10)).filter(Boolean).sort();
     console.log(`#${tag}: ${items.length}개 받음, 정상 ${ok.length}개, 최근 8일 ${recent.length}개 (게시일 ${ds[0] || '-'} ~ ${ds.at(-1) || '-'})`);
