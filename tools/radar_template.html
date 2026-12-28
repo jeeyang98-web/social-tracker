@@ -280,6 +280,8 @@ a{color:var(--accent);font-weight:600}
 #ir-table td.on{font-weight:700;background:color-mix(in srgb,var(--accent-soft) 45%,transparent)}
 #ir-table tbody tr:hover td{background:var(--surface-2)}
 .irtro{font-size:12px}
+.irsort{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:4px}.irsort:hover{color:var(--fg)}.irsort:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+.irarr{font-size:10px;color:var(--faint)}#ir-table th.on .irarr{color:var(--accent)}
 .gtable td{white-space:nowrap}
 .gtable .tag{white-space:nowrap}
 .gtable th{background:var(--surface-2);position:sticky;top:0}
@@ -1987,11 +1989,13 @@ header.top .ctlrow{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
     [...ks].sort().reverse().forEach(k => { const [y, m] = k.split('-').map(Number);
       MONTHS.push({s:new Date(y, m - 1, 1), e:new Date(y, m, 0, 23, 59, 59), label:`${y}년 ${String(m).padStart(2, '0')}월`}); });
   }
-  const irs = {month:0, type:'ig_feed', cat:'all', lang:'all', metric:'eng', sel:new Set(), lim:100};
+  const irs = {month:0, type:'ig_feed', cat:'all', lang:'all', metric:'eng', sel:new Set(), lim:100, dir:'desc'};
   // 랭킹을 한 번에 몇 개까지 볼지 (화면 표시만 바뀌고 수집 비용과는 상관없다)
   const RLIMS = [[100,'100개'],[300,'300개'],[1000,'1,000개'],[1e9,'전체']];
   const limSeg = (cur, attr) => `<span class="seg rklim" role="group" aria-label="한 번에 볼 개수">${RLIMS.map(([n,l]) => `<button type="button" data-${attr}="${n}" aria-pressed="${n === cur}">${l}</button>`).join('')}</span>`;
   document.addEventListener('click', e => {
+    const h = e.target.closest('[data-irsort]');
+    if (h) { const k = h.dataset.irsort; if (irs.metric === k) irs.dir = irs.dir === 'desc' ? 'asc' : 'desc'; else { irs.metric = k; irs.dir = 'desc'; } document.getElementById('ir-metric').value = k; return renderIRank(); }
     const b = e.target.closest('[data-irlim],[data-crlim]'); if (!b) return;
     if (b.dataset.irlim) { irs.lim = +b.dataset.irlim; renderIRank(); } else { crs.lim = +b.dataset.crlim; renderCRank(); }
   });
@@ -2018,7 +2022,7 @@ header.top .ctlrow{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
   function irList(mi){
     const pf = IRTYPE[irs.type];
     return creators.filter(c => c.platforms.includes(pf) && (irs.lang === 'all' || c.lang.includes(irs.lang)) && (irs.cat === 'all' || c.cats.some(x => IRCAT[irs.cat].includes(x))))
-      .map(c => ({c, s:irStats(c, mi, irs.type)})).filter(x => x.s).sort((a,b) => (b.s[irs.metric] || 0) - (a.s[irs.metric] || 0)).slice(0, irs.lim);
+      .map(c => ({c, s:irStats(c, mi, irs.type)})).filter(x => x.s).sort((a,b) => { const x = a.s[irs.metric], y = b.s[irs.metric]; if (x == null || y == null) return (x == null) - (y == null); return irs.dir === 'asc' ? x - y : y - x; }).slice(0, irs.lim);
   }
   function renderIRank(){
     const pf = IRTYPE[irs.type];
@@ -2033,7 +2037,7 @@ header.top .ctlrow{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
     document.querySelector('[data-rk="ir-save"]').disabled = !irs.sel.size || !hasG;
     const cols = [['eng','평균 인게이지먼트 수'],['followers','팔로워 수'],['likes','평균 좋아요 수'],['vviews','평균 동영상 조회 수'],['shares','평균 공유 수']];
     const all = cur.length && cur.every(x => irs.sel.has(x.c.handle));
-    document.getElementById('ir-table').innerHTML = `<thead><tr><th><input type="checkbox" data-irall aria-label="전체 선택"${all ? ' checked' : ''}> No.</th><th>계정</th>${cols.map(([k,n]) => `<th class="num${k === irs.metric ? ' on' : ''}">${k === irs.metric ? '<span class="irtro" aria-label="기준 지표">🏆</span> ' : ''}${n}</th>`).join('')}</tr></thead><tbody>` +
+    document.getElementById('ir-table').innerHTML = `<thead><tr><th><input type="checkbox" data-irall aria-label="전체 선택"${all ? ' checked' : ''}> No.</th><th>계정</th>${cols.map(([k,n]) => `<th class="num${k === irs.metric ? ' on' : ''}" aria-sort="${k === irs.metric ? (irs.dir === 'asc' ? 'ascending' : 'descending') : 'none'}"><button type="button" class="irsort" data-irsort="${k}" title="눌러서 ${k === irs.metric && irs.dir === 'desc' ? '오름차순' : '내림차순'}으로 보기">${k === irs.metric ? '<span class="irtro" aria-hidden="true">🏆</span> ' : ''}${n}<span class="irarr" aria-hidden="true">${k === irs.metric ? (irs.dir === 'asc' ? '▲' : '▼') : '↕'}</span></button></th>`).join('')}</tr></thead><tbody>` +
       (cur.length ? cur.map((x,i) => {
         const p = prank.get(x.c.handle);
         const chg = !prev.length ? '' : p == null ? '<span class="rkchg new">NEW</span>' : p === i ? '<span class="rkchg same">-</span>' : p > i ? `<span class="rkchg up">▲${p - i}</span>` : `<span class="rkchg down">▼${i - p}</span>`;
@@ -2399,7 +2403,7 @@ header.top .ctlrow{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
   document.addEventListener('keydown', e => { const g = e.target.closest && e.target.closest('g[data-bshl]'); if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); bss.hl = bss.hl === g.dataset.bshl ? null : g.dataset.bshl; renderBShare(); } });
   document.addEventListener('change', e => {
     const t = e.target, id = t.id;
-    if (id === 'ir-month') irs.month = +t.value; else if (id === 'ir-type') { irs.type = t.value; irs.sel.clear(); } else if (id === 'ir-cat') irs.cat = t.value; else if (id === 'ir-lang') irs.lang = t.value; else if (id === 'ir-metric') irs.metric = t.value;
+    if (id === 'ir-month') irs.month = +t.value; else if (id === 'ir-type') { irs.type = t.value; irs.sel.clear(); } else if (id === 'ir-cat') irs.cat = t.value; else if (id === 'ir-lang') irs.lang = t.value; else if (id === 'ir-metric') { irs.metric = t.value; irs.dir = 'desc'; }
     else if (t.matches('[data-irsel]')) { t.checked ? irs.sel.add(t.dataset.irsel) : irs.sel.delete(t.dataset.irsel); }
     else if (t.matches('[data-irall]')) { irList(irs.month).forEach(x => t.checked ? irs.sel.add(x.c.handle) : irs.sel.delete(x.c.handle)); }
     else if (id === 'cr-type') { crs.type = t.value; return renderCRank(); }
