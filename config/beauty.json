@@ -483,5 +483,7 @@
   "youtubeChannels": [
     "nishinomiki"
   ],
-  "xKeep": 400
+  "xKeep": 800,
+  "xDaily": true,
+  "xPerQuery": 50
 }

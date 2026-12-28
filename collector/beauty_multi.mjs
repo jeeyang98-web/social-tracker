@@ -108,8 +108,10 @@ async function tiktok(cfg, wk) {
 async function x(cfg, wk) {
   const followers = {}, pics = {};
   const day = t => new Date(t).toISOString().slice(0, 10);
-  const terms = (cfg.xQueries || ['コスメ min_faves:100', 'メイク min_faves:100', '韓国コスメ min_faves:50'])
-    .map(q => `${q} since:${day(wk.from + 9 * 3600e3)} until:${day(wk.to + 9 * 3600e3)} -filter:retweets`);
+  // 수집 도구가 검색 한 번에 한 페이지(20개 안팎)만 주므로, xDaily 이면 검색어를 하루 단위로 나눠 여러 번 검색한다
+  const qs = cfg.xQueries || ['コスメ min_faves:100', 'メイク min_faves:100', '韓国コスメ min_faves:50'];
+  const spans = cfg.xDaily ? Array.from({ length: Math.round((wk.to - wk.from) / 864e5) }, (_, i) => [wk.from + i * 864e5, wk.from + (i + 1) * 864e5]) : [[wk.from, wk.to]];
+  const terms = spans.flatMap(([f, t]) => qs.map(q => `${q} since:${day(f + 9 * 3600e3)} until:${day(t + 9 * 3600e3)} -filter:retweets`));
   try {
     // tweet-scraper는 무료 플랜에서 예시만 줘서 결과당 과금인 twitter-scraper-lite를 쓴다. 검색어마다 따로 돌린다
     const got = [];
@@ -122,9 +124,12 @@ async function x(cfg, wk) {
       console.log(`X 기존 실행 ${runs.length}개에서 ${got.length}개 다시 읽음`);
       terms.length = 0;
     }
-    for (const term of terms) {
-      try { got.push(...(await runActor(cfg.xActor || 'apidojo~twitter-scraper-lite', { searchTerms: [term], sort: cfg.xSort || 'Top', maxItems: Math.ceil((cfg.xMax || 150) / terms.length) }))); }
-      catch (e) { console.error(`X "${term}" 실패: ${e.message}`); }
+    // 검색어마다 따로 돌리고, 6개씩 동시에 돌려 시간을 줄인다
+    for (let i = 0; i < terms.length; i += 6) {
+      await Promise.all(terms.slice(i, i + 6).map(async term => {
+        try { got.push(...(await runActor(cfg.xActor || 'apidojo~twitter-scraper-lite', { searchTerms: [term], sort: cfg.xSort || 'Top', maxItems: cfg.xPerQuery || Math.ceil((cfg.xMax || 150) / terms.length) }))); }
+        catch (e) { console.error(`X "${term}" 실패: ${e.message}`); }
+      }));
     }
     const seen = new Set();
     const items = got.filter(t => t.id && !t.noResults && !seen.has(t.id) && seen.add(t.id)).filter(t => { const d = Date.parse(t.createdAt || ''); return d >= wk.from && d < wk.to; }).map(t => {
