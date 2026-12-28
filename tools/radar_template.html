@@ -266,6 +266,20 @@ a{color:var(--accent);font-weight:600}
 .gbulk{flex-direction:column;align-items:stretch}
 .gbulk textarea{font:inherit;font-size:13px;color:var(--fg);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px 10px;resize:vertical}
 .gtable table{min-width:980px}
+#ir-table{width:max-content;min-width:0;border-collapse:collapse}
+#ir-table th,#ir-table td{border-bottom:1px solid var(--line);border-right:1px solid var(--line);padding:10px 14px;vertical-align:middle}
+#ir-table th:last-child,#ir-table td:last-child{border-right:0}
+#ir-table th{font-weight:600;color:var(--muted);font-size:13px}
+#ir-table td:first-child,#ir-table th:first-child{width:96px}
+#ir-table td:nth-child(2),#ir-table th:nth-child(2){width:240px;min-width:240px;max-width:240px}
+#ir-table td:nth-child(2) .acc{max-width:224px;overflow:hidden}
+#ir-table td:nth-child(2) .acc span{min-width:0;overflow:hidden}
+#ir-table td:nth-child(2) .acc b,#ir-table td:nth-child(2) .acc small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#ir-table th.num,#ir-table td.num{width:150px;font-variant-numeric:tabular-nums}
+#ir-table th.on{color:var(--fg);background:var(--accent-soft)}
+#ir-table td.on{font-weight:700;background:color-mix(in srgb,var(--accent-soft) 45%,transparent)}
+#ir-table tbody tr:hover td{background:var(--surface-2)}
+.irtro{font-size:12px}
 .gtable td{white-space:nowrap}
 .gtable .tag{white-space:nowrap}
 .gtable th{background:var(--surface-2);position:sticky;top:0}
@@ -714,7 +728,7 @@ header.top .ctlrow{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
         <label>콘텐츠 유형<select id="ir-type" data-logo><option value="ig_feed">인스타그램 피드</option><option value="ig_reels">인스타그램 릴스</option><option value="yt_long">유튜브 영상(롱폼)</option><option value="yt_shorts">유튜브 쇼츠</option><option value="x">엑스 콘텐츠</option><option value="tiktok">틱톡 콘텐츠</option></select></label>
         <label>카테고리<select id="ir-cat"><option value="all">뷰티 전체</option><option value="makeup">메이크업</option><option value="skin">스킨케어</option><option value="life">라이프·하울</option></select></label>
         <label>사용언어<select id="ir-lang"><option value="all">전체</option><option value="한국어">한국어</option><option value="일본어">일본어</option></select></label>
-        <label>기준 지표<select id="ir-metric"><option value="eng">평균 인게이지먼트 수</option><option value="followers">팔로워 수</option><option value="likes">평균 좋아요 수</option><option value="vviews">평균 조회 수</option></select></label>
+        <label>기준 지표<select id="ir-metric"><option value="eng">평균 인게이지먼트 수</option><option value="followers">팔로워 수</option><option value="likes">평균 좋아요 수</option><option value="vviews">평균 동영상 조회 수</option></select></label>
       </div>
     </section>
     <div class="gbar">
@@ -1939,7 +1953,14 @@ header.top .ctlrow{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
   const IRTYPE = {ig_feed:'instagram', ig_reels:'instagram', yt_long:'youtube', yt_shorts:'youtube', youtube:'youtube', x:'x', tiktok:'tiktok'};
   const IRCAT0 = {makeup:['립','블러쉬','베이스','아이','쿨톤','웜톤','데일리 메이크업','GRWM'], skin:['스킨케어'], life:['패션','카페','올영 하울']};
   const IRCAT = REAL ? {makeup:['메이크업','립','페이스','아이','베이스','GRWM'], skin:['스킨','클렌징','선케어','토너','앰플','크림','팩'], life:['헤어','바디','네일/손발','향수/프래그런스','뷰티툴','뷰티디바이스']} : IRCAT0;
-  if (REAL) { MONTHS.length = 0; RD.weeks.forEach(w => { const s0 = new Date(w.start + 'T00:00:00'), e0 = new Date(w.end + 'T23:59:59'); MONTHS.push({s:s0, e:e0, label:`${ymd(s0)} ~ ${ymd(e0)}`}); }); }
+  if (REAL) {
+    // 수집된 주가 걸친 달을 최신 달부터 나열한다. 한 달 동안 올린 게시물의 평균으로 순위를 매긴다.
+    MONTHS.length = 0;
+    const ks = new Set();
+    RD.weeks.forEach(w => [w.start, w.end].forEach(d => ks.add(d.slice(0, 7))));
+    [...ks].sort().reverse().forEach(k => { const [y, m] = k.split('-').map(Number);
+      MONTHS.push({s:new Date(y, m - 1, 1), e:new Date(y, m, 0, 23, 59, 59), label:`${y}년 ${String(m).padStart(2, '0')}월`}); });
+  }
   const irs = {month:0, type:'ig_feed', cat:'all', lang:'all', metric:'eng', sel:new Set()};
   document.getElementById('ir-month').innerHTML = MONTHS.map((m,i) => `<option value="${i}">${m.label}</option>`).join('');
   function irStats(c, mi, type){
@@ -1975,15 +1996,15 @@ header.top .ctlrow{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
     const hasG = groupOptions('ir-group', pf);
     [...irs.sel].forEach(h => { if (!cur.some(x => x.c.handle === h)) irs.sel.delete(h); });
     document.querySelector('[data-rk="ir-save"]').disabled = !irs.sel.size || !hasG;
-    const cols = [['eng','평균 인게이지먼트 수'],['followers','팔로워 수'],['likes','평균 좋아요 수'],['vviews','평균 조회 수']];
+    const cols = [['eng','평균 인게이지먼트 수'],['followers','팔로워 수'],['likes','평균 좋아요 수'],['vviews','평균 동영상 조회 수']];
     const all = cur.length && cur.every(x => irs.sel.has(x.c.handle));
-    document.getElementById('ir-table').innerHTML = `<thead><tr><th><input type="checkbox" data-irall aria-label="전체 선택"${all ? ' checked' : ''}> No.</th><th>계정</th>${cols.map(([k,n]) => `<th class="num">${k === irs.metric ? '● ' : ''}${n}</th>`).join('')}</tr></thead><tbody>` +
+    document.getElementById('ir-table').innerHTML = `<thead><tr><th><input type="checkbox" data-irall aria-label="전체 선택"${all ? ' checked' : ''}> No.</th><th>계정</th>${cols.map(([k,n]) => `<th class="num${k === irs.metric ? ' on' : ''}">${k === irs.metric ? '<span class="irtro" aria-label="기준 지표">🏆</span> ' : ''}${n}</th>`).join('')}</tr></thead><tbody>` +
       (cur.length ? cur.map((x,i) => {
         const p = prank.get(x.c.handle);
         const chg = !prev.length ? '' : p == null ? '<span class="rkchg new">NEW</span>' : p === i ? '<span class="rkchg same">-</span>' : p > i ? `<span class="rkchg up">▲${p - i}</span>` : `<span class="rkchg down">▼${i - p}</span>`;
         return `<tr><td><label class="gaddrow"><input type="checkbox" data-irsel="${esc(x.c.handle)}"${irs.sel.has(x.c.handle) ? ' checked' : ''} aria-label="${esc(x.c.handle)} 선택"> <b>${i + 1}</b>${chg}</label></td>
           <td><a class="acc acclink" href="${esc(profileUrl(pf, x.c.handle))}" target="_blank" rel="noopener" title="${esc(x.c.handle)} 계정 열기">${avatarHtml(x.c, pf)}<span><b>${esc(x.c.handle)}</b><small>${esc(x.c.persona)}</small></span></a></td>
-          ${cols.map(([k]) => `<td class="num">${x.s[k] == null ? '-' : fmtC(x.s[k])}</td>`).join('')}</tr>`;
+          ${cols.map(([k]) => `<td class="num${k === irs.metric ? ' on' : ''}">${x.s[k] == null ? '-' : fmtC(x.s[k])}</td>`).join('')}</tr>`;
       }).join('') : '<tr><td colspan="6" class="empty">조건에 맞는 인플루언서가 없어요. 카테고리나 언어를 넓혀 보세요.</td></tr>') + '</tbody>';
   }
 
@@ -2042,7 +2063,7 @@ header.top .ctlrow{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
     const tot = contentsByWeek.reduce((n, w) => n + w.length, 0);
     document.getElementById('data-pill').textContent = '실데이터 · 인스타·유튜브·틱톡·X 공개 게시물';
     document.getElementById('radar-note').textContent = `실제 수집 데이터예요. 최근 ${RD.weeks.length}주 동안 모은 인스타 뷰티 게시물 캡션에서 브랜드 언급을 찾았어요. 투슬래시포와 가장 많이 언급된 브랜드 3개를 보여주고, 위에서 키워드를 더하면 캡션에서 찾아요. "평소 대비"는 그 계정의 다른 수집 게시물 평균과 비교한 값이에요. 인스타·유튜브·틱톡·X를 모두 수집해요.`;
-    document.getElementById('ir-note').textContent = '실제 수집 데이터예요. 그 주에 수집된 게시물의 평균 지표로 순위를 매겨요. 엑스의 조회 수는 노출 수예요.';
+    document.getElementById('ir-note').textContent = '실제 수집 데이터예요. 그 달에 올라온 게시물의 평균 지표로 순위를 매겨요. 엑스의 조회 수는 노출 수예요.';
     document.getElementById('cr-note').textContent = `실제 수집 데이터예요. 인스타(해시태그 ${BEAUTY.hashtags.map(t => '#' + t).join(' ')}와 크리에이터 ${BEAUTY.pool}명), 유튜브 검색, 틱톡 해시태그, X 인기 게시물에서 뷰티 콘텐츠 ${tot}개를 주마다 모아요. 브랜드·유통사·광고 여부는 캡션에서 찾은 거라 빠지거나 틀릴 수 있어요.`;
     document.getElementById('bs-note').textContent = `실제 수집 데이터예요. 브랜드 ${BSB.length}개(투슬래시포 포함)를 캡션에서 찾아 계산해요. 아직 수집 규모가 작아 점유율은 참고용이에요.`;
   }
