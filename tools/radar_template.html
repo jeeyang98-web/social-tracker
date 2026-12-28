@@ -316,6 +316,29 @@ a{color:var(--accent);font-weight:600}
 .rkgrid select,.rkmini select{font-size:13.5px;padding:8px 10px}
 .rkrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding-bottom:10px;border-bottom:1px solid var(--line)}
 .rkrow:last-child{border-bottom:0;padding-bottom:0}
+.drp{position:relative;display:inline-block}
+.drp-btn{display:inline-flex;align-items:center;gap:10px;padding:8px 14px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--fg);font:inherit;font-size:14px;cursor:pointer;min-width:250px}
+.drp-btn[aria-expanded="true"]{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.drp-caret{margin-left:auto;color:var(--muted)}
+.drp-pop{position:absolute;z-index:40;top:calc(100% + 6px);left:0;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.14);padding:20px 22px 16px}
+.drp-cals{display:flex;gap:36px}
+.drp-cal{width:300px}
+.drp-hd{display:flex;align-items:center;justify-content:center;position:relative;height:32px;margin-bottom:12px;font-weight:700;font-size:15px}
+.drp-nav{position:absolute;top:0;width:32px;height:32px;border:0;background:none;color:var(--fg);font-size:18px;cursor:pointer;border-radius:6px}
+.drp-nav:hover{background:var(--surface-2)}.drp-nav.prev{left:0}.drp-nav.next{right:0}
+.drp-grid{display:grid;grid-template-columns:repeat(7,1fr);row-gap:6px;text-align:center}
+.drp-grid .wd{font-size:12px;color:var(--muted);padding:6px 0}
+.drp-grid button{height:40px;border:0;background:none;color:var(--fg);font:inherit;font-size:14px;cursor:pointer;border-radius:0}
+.drp-grid button:hover:not(:disabled){background:var(--surface-2);border-radius:8px}
+.drp-grid button:disabled{color:var(--faint);background:var(--surface-2);cursor:default}
+.drp-grid button.in{background:var(--accent-soft)}
+.drp-grid button.ed,.drp-grid button.ed:hover{background:var(--accent);color:var(--on-lime);font-weight:700;border-radius:8px}
+.drp-grid button.today{text-decoration:underline;text-underline-offset:4px}
+.drp-ft{display:flex;justify-content:flex-end;align-items:center;gap:8px;border-top:1px solid var(--line);margin-top:16px;padding-top:14px}
+.drp-ft .sub{margin-right:auto}
+.drp-ft button{padding:8px 16px;border-radius:8px;font:inherit;font-weight:600;cursor:pointer;border:1px solid var(--line);background:var(--surface);color:var(--fg)}
+.drp-ft button.ok{background:var(--fg);color:var(--surface);border-color:var(--fg)}
+@media (max-width:760px){.drp-cals{flex-direction:column;gap:12px}.drp-cal{width:280px}}
 .rklab{font-size:12.5px;color:var(--muted);width:76px;flex:none;font-weight:600}
 .wrapseg{flex-wrap:wrap}
 .rkchg{font-family:var(--mono);font-size:11px;font-weight:700;margin-left:6px}
@@ -744,7 +767,9 @@ header.top .ctlrow{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
     <section class="box rkf" aria-label="콘텐츠 랭킹 필터">
       <div class="rkrow"><span class="rklab">대분류</span><div class="seg" id="cr-main"></div></div>
       <div class="rkrow"><span class="rklab">중분류</span><div class="seg wrapseg" id="cr-cat"></div></div>
-      <div class="rkrow"><span class="rklab">콘텐츠 유형</span><select id="cr-type" data-logo aria-label="콘텐츠 유형"></select><span class="rklab" style="margin-left:12px">랭킹 집계 기간</span><select id="cr-week" aria-label="랭킹 집계 기간"></select></div>
+      <div class="rkrow"><span class="rklab">콘텐츠 유형</span><select id="cr-type" data-logo aria-label="콘텐츠 유형"></select><span class="rklab" style="margin-left:12px">랭킹 집계 기간</span><select id="cr-week" aria-label="랭킹 집계 기간" hidden></select>
+        <div class="drp" id="cr-drp"><button type="button" class="drp-btn" data-drp="toggle" aria-haspopup="dialog" aria-expanded="false"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 2h2v2h6V2h2v2h3a1 1 0 0 1 1 1v15a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h3V2Zm12 8H5v9h14v-9ZM5 6v2h14V6H5Z"/></svg><span id="cr-drp-label"></span><span class="drp-caret" aria-hidden="true">⌄</span></button>
+          <div class="drp-pop" id="cr-drp-pop" role="dialog" aria-label="집계 기간 고르기" hidden></div></div></div>
       <details class="rkmore"><summary>필터 더 보기</summary><div class="rkrow"><span class="rklab">고급 필터</span>
         <label class="rkmini">광고 구분<select id="cr-ad"><option value="all">전체</option><option value="ad">광고/협찬</option><option value="organic">비광고</option></select></label>
         <label class="rkmini">유통사<select id="cr-ret"></select></label>
@@ -2074,9 +2099,12 @@ header.top .ctlrow{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
     if (ko && ko >= ja) return 'ko'; if (ja || han) return 'ja'; if (en >= 3) return 'en'; return raw ? 'etc' : langOf(t0, true); }
   function filterContents(f){
     if (f.main !== 'beauty') return [];
-    return contentsByWeek[f.week].filter(x => (f.cat === '전체' || x.cat === f.cat) && (f.type === 'all' || (f.type === 'reels' ? x.reels : f.type === 'feed' ? !x.reels : (x.ctype || (x.reels ? 'ig_reels' : 'ig_feed')) === f.type)) &&
+    const src = f.range ? allContents().filter(x => x.date >= f.range.s && x.date <= f.range.e) : contentsByWeek[f.week];
+    return src.filter(x => (f.cat === '전체' || x.cat === f.cat) && (f.type === 'all' || (f.type === 'reels' ? x.reels : f.type === 'feed' ? !x.reels : (x.ctype || (x.reels ? 'ig_reels' : 'ig_feed')) === f.type)) &&
       (f.ad === 'all' || (f.ad === 'ad') === x.ad) && (f.ret === 'all' || x.rets.includes(f.ret)) && (!f.lang || f.lang === 'all' || x.lang === f.lang));
   }
+  let ALLC = null, ALLK = -1;
+  function allContents(){ const k = contentsByWeek.reduce((n, w) => n + w.length, 0); if (!ALLC || k !== ALLK) { const seen = new Set(); ALLC = contentsByWeek.flat().filter(x => !seen.has(x.id) && seen.add(x.id)); ALLK = k; } return ALLC; }
   const segHtml = (opts, cur, attr) => opts.map(([v,n]) => `<button type="button" data-${attr}="${esc(v)}" aria-pressed="${v === cur}">${n}</button>`).join('');
   const catOpts = [['전체','전체'], ...Object.keys(SUBS).map(k => [k,k])];
   const retOpts = '<option value="all">전체</option>' + RETAIL.map(r => `<option value="${r}">${r}</option>`).join('');
@@ -2088,7 +2116,44 @@ header.top .ctlrow{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
   const CTYPES = [['ig_feed','인스타그램 피드'],['ig_reels','인스타그램 릴스'],['yt_long','유튜브 영상(롱폼)'],['yt_shorts','유튜브 쇼츠'],['x','엑스 콘텐츠'],['tiktok','틱톡 콘텐츠']];
   const CTPF = {ig_feed:'instagram', ig_reels:'instagram', yt_long:'youtube', yt_shorts:'youtube', x:'x', tiktok:'tiktok'};
   const isViewType = t => t !== 'ig_feed' && t !== 'feed';
-  const crs = {main:'beauty', cat:'전체', type:'ig_reels', week:0, ad:'all', ret:'all', view:'list', q:null, lang:'all'};
+  const crs = {main:'beauty', cat:'전체', type:'ig_reels', week:0, ad:'all', ret:'all', view:'list', q:null, lang:'all', range:null};
+  // ---------- 기간 달력 (두 달을 나란히 보여주고 시작일·종료일을 눌러 고른다) ----------
+  const d0 = d => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  const drp = {open:false, s:null, e:null, view:null};
+  function drpBounds(){ const ds = allContents().map(x => +d0(x.date)).filter(n => !isNaN(n)); return ds.length ? [new Date(Math.min(...ds)), new Date(Math.max(...ds))] : [d0(new Date()), d0(new Date())]; }
+  function crRange(){ if (!crs.range) { const w = WEEKS[crs.week] || WEEKS[0]; crs.range = {s:d0(w.s), e:new Date(d0(w.e).getTime() + 864e5 - 1)}; } return crs.range; }
+  function drpLabel(){ const r = crRange(); document.getElementById('cr-drp-label').textContent = `${ymd(r.s)} ~ ${ymd(r.e)}`; }
+  function drpMonth(y, m, lo, hi){
+    const first = new Date(y, m, 1), n = new Date(y, m + 1, 0).getDate(), today = +d0(new Date());
+    let h = '<div class="drp-grid">' + ['일','월','화','수','목','금','토'].map(w => `<span class="wd">${w}</span>`).join('') + '<span></span>'.repeat(first.getDay());
+    for (let i = 1; i <= n; i++) {
+      const t = +new Date(y, m, i), dis = t < +lo || t > +hi, s = drp.s && +drp.s, e = drp.e && +drp.e;
+      const cls = [(t === s || t === e) ? 'ed' : '', (s && e && t > s && t < e) ? 'in' : '', t === today ? 'today' : ''].filter(Boolean).join(' ');
+      h += `<button type="button" data-drpday="${t}"${cls ? ` class="${cls}"` : ''}${dis ? ' disabled' : ''}>${i}</button>`;
+    }
+    return h + '</div>';
+  }
+  function drpRender(){
+    const pop = document.getElementById('cr-drp-pop'), [lo, hi] = drpBounds(), v = drp.view, v2 = new Date(v.getFullYear(), v.getMonth() + 1, 1);
+    const cal = (d, nav) => `<div class="drp-cal"><div class="drp-hd">${nav === 'prev' ? '<button type="button" class="drp-nav prev" data-drp="prev" aria-label="이전 달">‹</button>' : ''}${d.getFullYear()}년 ${d.getMonth() + 1}월${nav === 'next' ? '<button type="button" class="drp-nav next" data-drp="next" aria-label="다음 달">›</button>' : ''}</div>${drpMonth(d.getFullYear(), d.getMonth(), lo, hi)}</div>`;
+    pop.innerHTML = `<div class="drp-cals">${cal(v, 'prev')}${cal(v2, 'next')}</div><div class="drp-ft"><span class="sub">${drp.s && !drp.e ? '끝나는 날을 눌러 주세요' : `수집된 기간: ${ymd(lo)} ~ ${ymd(hi)}`}</span><button type="button" data-drp="cancel">취소</button><button type="button" class="ok" data-drp="apply"${drp.s && drp.e ? '' : ' disabled'}>적용</button></div>`;
+  }
+  function drpToggle(open){
+    drp.open = open; const pop = document.getElementById('cr-drp-pop'); pop.hidden = !open;
+    document.querySelector('[data-drp="toggle"]').setAttribute('aria-expanded', open);
+    if (open) { const r = crRange(); drp.s = d0(r.s); drp.e = d0(r.e); drp.view = new Date(drp.e.getFullYear(), drp.e.getMonth() - 1, 1); drpRender(); }
+  }
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-drp],[data-drpday]');
+    if (!b) { if (drp.open && !e.target.closest('#cr-drp')) drpToggle(false); return; }
+    if (b.dataset.drpday) { const t = new Date(+b.dataset.drpday); if (!drp.s || drp.e) { drp.s = t; drp.e = null; } else if (t < drp.s) { drp.e = drp.s; drp.s = t; } else drp.e = t; return drpRender(); }
+    const a = b.dataset.drp;
+    if (a === 'toggle') drpToggle(!drp.open);
+    else if (a === 'prev' || a === 'next') { drp.view = new Date(drp.view.getFullYear(), drp.view.getMonth() + (a === 'prev' ? -1 : 1), 1); drpRender(); }
+    else if (a === 'cancel') drpToggle(false);
+    else if (a === 'apply' && drp.s && drp.e) { crs.range = {s:drp.s, e:new Date(+drp.e + 864e5 - 1)}; drpToggle(false); renderCRank(); }
+  });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && drp.open) drpToggle(false); });
   const QS = [
     ['트렌드','지금 이 조건에서 뭐가 잘 되고 있어?','trend'],
     ['콘텐츠','상위권 콘텐츠들의 공통점이 뭐야?','common'],
@@ -2161,6 +2226,7 @@ header.top .ctlrow{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
     document.getElementById('cr-type').innerHTML = CTYPES.map(([v,n]) => `<option value="${v}">${n}</option>`).join(''); document.getElementById('cr-type').value = crs.type;
     document.getElementById('cr-week').value = crs.week; document.getElementById('cr-ad').value = crs.ad; document.getElementById('cr-ret').value = crs.ret; document.getElementById('cr-lang').value = crs.lang;
     document.querySelectorAll('[data-crview]').forEach(b => b.setAttribute('aria-pressed', b.dataset.crview === crs.view));
+    crRange(); drpLabel();
     const list = filterContents(crs).sort((a,b) => b.score - a.score).slice(0, 100);
     document.getElementById('cr-count').textContent = `총 ${list.length}개`;
     document.getElementById('cr-tr').setAttribute('aria-pressed', trOn); document.getElementById('cr-tr').textContent = trOn ? '원문 보기' : '한국어로 번역';
