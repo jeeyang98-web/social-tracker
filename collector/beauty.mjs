@@ -93,7 +93,8 @@ async function main() {
   // 지난주 게시물을 계정 피드에서 직접 모은다. 지난주 것만 받으므로 비용은 실제 게시물 수만큼만 든다.
   const collab = (await readJson('config/collab_posts.json', [])).filter(p => p.platform === 'instagram' && p.account).map(p => p.account);
   data.pool = [...new Set([...(data.pool || []), ...[...seen.values()].map(x => x.m.ownerUsername).filter(Boolean)])].slice(-(cfg.poolMax || 150));
-  const pool = [...new Set([...collab, ...(cfg.accounts || []), ...data.pool])];
+  // 계정 아이디 칸에 이름(예: 'かよこ やざき')이 들어간 줄이 있으면 Apify가 요청 전체를 거절하므로, 아이디 모양인 것만 쓴다
+  const pool = [...new Set([...collab, ...(cfg.accounts || []), ...data.pool])].filter(a => /^[A-Za-z0-9._]{1,30}$/.test(a));
   if (pool.length) {
     try {
       const got = await runActor(ACTOR, {
