@@ -473,6 +473,7 @@ button.ctile{border:0;width:100%;text-align:left;cursor:zoom-in;font:inherit;col
 .sdbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .sdselbar[hidden]{display:none}.sdselbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:8px 12px;border-radius:10px;background:var(--accent-soft);font-size:13px}
 .sdselbar select{font:inherit;font-size:13px;color:var(--fg);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:6px 8px}
+.rklim{margin-left:12px;vertical-align:middle;font-weight:400}.rklim button{font-size:12px;padding:4px 10px}
 #sd-pager{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 8px}#sd-pager:empty{display:none}
 #sd-table .sdck{width:34px;padding-right:0}#sd-table .sdck input{width:16px;height:16px;accent-color:var(--accent-ink,#5a7a00);cursor:pointer}#sd-table tr.sdsel td{background:var(--accent-soft)}
 .sdcamps{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.sdcamps .lab{font-size:12.5px;color:var(--muted);margin-right:4px}
@@ -1986,7 +1987,14 @@ header.top .ctlrow{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
     [...ks].sort().reverse().forEach(k => { const [y, m] = k.split('-').map(Number);
       MONTHS.push({s:new Date(y, m - 1, 1), e:new Date(y, m, 0, 23, 59, 59), label:`${y}년 ${String(m).padStart(2, '0')}월`}); });
   }
-  const irs = {month:0, type:'ig_feed', cat:'all', lang:'all', metric:'eng', sel:new Set()};
+  const irs = {month:0, type:'ig_feed', cat:'all', lang:'all', metric:'eng', sel:new Set(), lim:100};
+  // 랭킹을 한 번에 몇 개까지 볼지 (화면 표시만 바뀌고 수집 비용과는 상관없다)
+  const RLIMS = [[100,'100개'],[300,'300개'],[1000,'1,000개'],[1e9,'전체']];
+  const limSeg = (cur, attr) => `<span class="seg rklim" role="group" aria-label="한 번에 볼 개수">${RLIMS.map(([n,l]) => `<button type="button" data-${attr}="${n}" aria-pressed="${n === cur}">${l}</button>`).join('')}</span>`;
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-irlim],[data-crlim]'); if (!b) return;
+    if (b.dataset.irlim) { irs.lim = +b.dataset.irlim; renderIRank(); } else { crs.lim = +b.dataset.crlim; renderCRank(); }
+  });
   document.getElementById('ir-month').innerHTML = MONTHS.map((m,i) => `<option value="${i}">${m.label}</option>`).join('');
   function irStats(c, mi, type){
     if (c.real) {
@@ -2010,14 +2018,15 @@ header.top .ctlrow{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
   function irList(mi){
     const pf = IRTYPE[irs.type];
     return creators.filter(c => c.platforms.includes(pf) && (irs.lang === 'all' || c.lang.includes(irs.lang)) && (irs.cat === 'all' || c.cats.some(x => IRCAT[irs.cat].includes(x))))
-      .map(c => ({c, s:irStats(c, mi, irs.type)})).filter(x => x.s).sort((a,b) => (b.s[irs.metric] || 0) - (a.s[irs.metric] || 0)).slice(0, 100);
+      .map(c => ({c, s:irStats(c, mi, irs.type)})).filter(x => x.s).sort((a,b) => (b.s[irs.metric] || 0) - (a.s[irs.metric] || 0)).slice(0, irs.lim);
   }
   function renderIRank(){
     const pf = IRTYPE[irs.type];
-    const cur = irList(irs.month), prev = irs.month + 1 < MONTHS.length ? irList(irs.month + 1) : [];
+    const lim0 = irs.lim; irs.lim = 1e9; const all0 = irList(irs.month), prev = irs.month + 1 < MONTHS.length ? irList(irs.month + 1) : []; irs.lim = lim0;
+    const cur = all0.slice(0, irs.lim);
     const prank = new Map(prev.map((x,i) => [x.c.handle, i]));
     const tl = document.getElementById('ir-type'), ml = document.getElementById('ir-metric');
-    document.getElementById('ir-count').textContent = `총 ${cur.length}명`;
+    document.getElementById('ir-count').innerHTML = `총 ${all0.length.toLocaleString()}명${all0.length > cur.length ? ` 중 ${cur.length.toLocaleString()}명 표시` : ''}` + (all0.length > 100 ? limSeg(irs.lim, 'irlim') : '');
     document.getElementById('ir-sum').textContent = [MONTHS[irs.month].label, tl.options[tl.selectedIndex].text, document.getElementById('ir-cat').selectedOptions[0].text, document.getElementById('ir-lang').selectedOptions[0].text, ml.options[ml.selectedIndex].text].join(' | ');
     const hasG = groupOptions('ir-group', pf);
     [...irs.sel].forEach(h => { if (!cur.some(x => x.c.handle === h)) irs.sel.delete(h); });
@@ -2116,7 +2125,7 @@ header.top .ctlrow{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
   const CTYPES = [['ig_feed','인스타그램 피드'],['ig_reels','인스타그램 릴스'],['yt_long','유튜브 영상(롱폼)'],['yt_shorts','유튜브 쇼츠'],['x','엑스 콘텐츠'],['tiktok','틱톡 콘텐츠']];
   const CTPF = {ig_feed:'instagram', ig_reels:'instagram', yt_long:'youtube', yt_shorts:'youtube', x:'x', tiktok:'tiktok'};
   const isViewType = t => t !== 'ig_feed' && t !== 'feed';
-  const crs = {main:'beauty', cat:'전체', type:'ig_reels', week:0, ad:'all', ret:'all', view:'list', q:null, lang:'all', range:null};
+  const crs = {main:'beauty', cat:'전체', type:'ig_reels', week:0, ad:'all', ret:'all', view:'list', q:null, lang:'all', range:null, lim:100};
   // ---------- 기간 달력 (두 달을 나란히 보여주고 시작일·종료일을 눌러 고른다) ----------
   const d0 = d => new Date(d.getFullYear(), d.getMonth(), d.getDate());
   const drp = {open:false, s:null, e:null, view:null};
@@ -2227,8 +2236,8 @@ header.top .ctlrow{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
     document.getElementById('cr-week').value = crs.week; document.getElementById('cr-ad').value = crs.ad; document.getElementById('cr-ret').value = crs.ret; document.getElementById('cr-lang').value = crs.lang;
     document.querySelectorAll('[data-crview]').forEach(b => b.setAttribute('aria-pressed', b.dataset.crview === crs.view));
     crRange(); drpLabel();
-    const list = filterContents(crs).sort((a,b) => b.score - a.score).slice(0, 100);
-    document.getElementById('cr-count').textContent = `총 ${list.length}개`;
+    const full = filterContents(crs).sort((a,b) => b.score - a.score), list = full.slice(0, crs.lim);
+    document.getElementById('cr-count').innerHTML = `총 ${full.length.toLocaleString()}개${full.length > list.length ? ` 중 ${list.length.toLocaleString()}개 표시` : ''}` + (full.length > 100 ? limSeg(crs.lim, 'crlim') : '');
     document.getElementById('cr-tr').setAttribute('aria-pressed', trOn); document.getElementById('cr-tr').textContent = trOn ? '원문 보기' : '한국어로 번역';
     if (trOn) translateList(list, 'cr-trmsg', renderCRank);
     document.getElementById('cr-qs').innerHTML = QS.map(([t,q,id]) => `<button type="button" class="qchip" data-crq="${id}" aria-pressed="${crs.q === id}"><i>${t}</i>${q}</button>`).join('');
