@@ -475,8 +475,21 @@ button.ctile{border:0;width:100%;text-align:left;cursor:zoom-in;font:inherit;col
 .sdbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .sdselbar[hidden]{display:none}.sdselbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:8px 12px;border-radius:10px;background:var(--accent-soft);font-size:13px}
 .sdselbar select{font:inherit;font-size:13px;color:var(--fg);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:6px 8px}
-.rklim{margin-left:12px;vertical-align:middle;font-weight:400}.rklim button{font-size:12px;padding:4px 10px}
-#sd-pager{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 8px}#sd-pager:empty{display:none}
+.pgtop{display:flex;flex-direction:column;gap:12px;background:var(--surface);border:1px solid var(--line);border-bottom:0;border-radius:12px 12px 0 0;padding:16px 18px 12px}
+.pgtop b{font-size:15px}.pgtop em{font-style:normal;color:var(--accent);margin-left:4px}
+.pgctl{display:flex;gap:8px;flex-wrap:wrap}
+.pgctl select{padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--fg);font:inherit;font-size:13px;min-width:130px}
+.pgq{position:relative;display:inline-flex;align-items:center}
+.pgq input{padding:7px 32px 7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--fg);font:inherit;font-size:13px;width:220px}
+.pgq svg{position:absolute;right:10px;color:var(--muted);pointer-events:none}
+.pgwrap > *, .pgwrap #cr-out > .box{margin-top:0;margin-bottom:0}
+.pgtop + .box,#ir-pgtop:not(:empty) + .box,#cr-pgtop:not(:empty) + #cr-out > .box:first-child{border-top-left-radius:0;border-top-right-radius:0;margin-top:0}
+.pgbot{display:flex;justify-content:center;gap:4px;padding:12px 0 4px}
+.pgbot button{min-width:30px;height:30px;border:0;border-radius:6px;background:none;color:var(--muted);font:inherit;font-size:14px;cursor:pointer}
+.pgbot button:hover:not(:disabled){background:var(--surface-2);color:var(--fg)}
+.pgbot button:disabled{color:var(--faint);opacity:.5;cursor:default}
+.pgbot button.on{background:var(--accent-soft);color:var(--fg);font-weight:700}
+#sd-pager{margin:0}#sd-pager:empty{display:none}#sd-pager .pgtop{flex-direction:row;align-items:center;justify-content:space-between}
 #sd-table .sdck{width:34px;padding-right:0}#sd-table .sdck input{width:16px;height:16px;accent-color:var(--accent-ink,#5a7a00);cursor:pointer}#sd-table tr.sdsel td{background:var(--accent-soft)}
 .sdcamps{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.sdcamps .lab{font-size:12.5px;color:var(--muted);margin-right:4px}
 .sdcamps button{appearance:none;font:inherit;font-size:12.5px;border:1px solid var(--line);background:var(--surface-2);color:var(--fg);border-radius:8px;padding:5px 10px;cursor:pointer}
@@ -762,7 +775,7 @@ header.top .ctlrow{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
       <div class="controls"><select id="ir-group" aria-label="저장할 그룹"></select><button type="button" class="gbtn" data-rk="ir-save" disabled>선택한 인플루언서 저장</button></div>
     </div>
     <p class="gmsg" id="ir-msg" role="status"></p>
-    <div class="box scroll gtable" style="padding:0"><table id="ir-table"></table></div>
+    <div class="pgwrap"><div id="ir-pgtop"></div><div class="box scroll gtable" style="padding:0"><table id="ir-table"></table></div><div id="ir-pgbot"></div></div>
     <p class="note" id="ir-note">예시 데이터예요. 실제 랭킹은 수집이 연결된 플랫폼의 공개 지표로 매달 다시 계산해요.</p>
   </div>
 
@@ -788,7 +801,7 @@ header.top .ctlrow{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
     <div class="gbar"><span></span><div class="controls"><select id="cr-group" aria-label="저장할 그룹"></select><span class="sub">행의 ＋를 누르면 그 계정을 그룹에 저장해요.</span></div></div>
     <p class="gmsg" id="cr-msg" role="status"></p>
     <div id="cr-top5"></div>
-    <div id="cr-out"></div>
+    <div class="pgwrap"><div id="cr-pgtop"></div><div id="cr-out"></div><div id="cr-pgbot"></div></div>
     <dialog id="cr-preview" class="pvdlg" aria-label="콘텐츠 미리보기"></dialog>
     <p class="note" id="cr-note">예시 데이터예요. 브랜드·제품·유통사 태그는 실제 연결 시 캡션과 해시태그에서 뽑아요.</p>
   </div>
@@ -905,7 +918,7 @@ header.top .ctlrow{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
       </section>
       <div class="sdcamps" id="sd-camps" role="group" aria-label="캠페인으로 거르기"></div>
       <div class="sdbar"><input type="search" id="sd-q" placeholder="계정, 캠페인, 담당, 메모 검색" aria-label="시딩 검색"><div class="sdcfbar" id="sd-cfbar" hidden></div><button type="button" class="gbtn ghost" data-sdexport>엑셀로 내보내기</button></div>
-      <div class="sdselbar" id="sd-selbar" hidden></div><div class="sdpager" id="sd-pager"></div><div class="box scroll gtable" style="padding:0"><table id="sd-table"></table></div><div class="sdcf" id="sd-cf" hidden role="dialog" aria-label="열 필터"></div>
+      <div class="sdselbar" id="sd-selbar" hidden></div><div class="sdpager" id="sd-pager"></div><div class="box scroll gtable" style="padding:0"><table id="sd-table"></table></div><div id="sd-pgbot"></div><div class="sdcf" id="sd-cf" hidden role="dialog" aria-label="열 필터"></div>
     </section>
     <dialog id="sd-dlg" class="pvdlg sddlg" aria-label="시딩 입력"></dialog>
   </div>
@@ -918,6 +931,40 @@ header.top .ctlrow{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
 </div>
 
 <script type="application/json" id="collab-data">[{"url": "https://www.youtube.com/shorts/3sBU6xW9Q2A", "platform": "youtube", "account": "iriyamakaedeofficial", "campaign": "립칠러&블러쉬(기존호수)", "date": "2026-06-21", "views": 13522, "likes": 237, "comments": 6, "asOf": "2026-12-18", "channel": "入山かえでofficial"}, {"url": "https://www.instagram.com/p/DbEz5U6E9ll/", "platform": "instagram", "account": "biyoururu", "campaign": "7월 · オールオーバーフェイス", "date": ""}, {"url": "https://www.instagram.com/p/DbJy-FNElwp/", "platform": "instagram", "account": "_mii_beauty__", "campaign": "7월 · オールオーバーフェイス", "date": ""}, {"url": "https://www.instagram.com/p/Dbb6MCuT81L/", "platform": "instagram", "account": "corosakota0316", "campaign": "7월 · オールオーバーフェイス", "date": ""}, {"url": "https://www.instagram.com/p/DZ4F52VjyA_/", "platform": "instagram", "account": "mariyuna03", "campaign": "7월 · クラウドリップチラー", "date": ""}, {"url": "https://www.instagram.com/p/DaFWE9OAUGO/", "platform": "instagram", "account": "kazuuue_lin", "campaign": "7월 · クラウドリップチラー", "date": ""}, {"url": "https://www.instagram.com/p/Da95S8rmFm6/", "platform": "instagram", "account": "runatama3", "campaign": "7월 · クラウドリップチラー", "date": ""}, {"url": "https://www.instagram.com/p/Da7CnVUkY1S/", "platform": "instagram", "account": "biyou_marina", "campaign": "7월 · クラウドリップチラー", "date": ""}, {"url": "https://www.instagram.com/p/Da5LQ4SkmxU/", "platform": "instagram", "account": "c_u.xx02", "campaign": "7월 · クラウドリップチラー", "date": ""}, {"url": "https://www.instagram.com/p/Da-nC5DE3WH/", "platform": "instagram", "account": "marimarikoooo0", "campaign": "7월 · クラウドリップチラー", "date": ""}, {"url": "https://www.instagram.com/p/Da5JIgVE-vd/", "platform": "instagram", "account": "ayulife___3", "campaign": "7월 · クラウドリップチラー", "date": ""}, {"url": "https://www.instagram.com/p/Da7rcg3E2hY/", "platform": "instagram", "account": "yulch2006", "campaign": "7월 · クラウドリップチラー", "date": ""}, {"url": "https://www.instagram.com/p/Da-ZXgsEomz/", "platform": "instagram", "account": "cosme_ayaka", "campaign": "7월 · クラウドリップチラー&オールオーバーフェイス", "date": ""}, {"url": "https://www.instagram.com/p/DaH66megSO9/", "platform": "instagram", "account": "kazuuue_lin", "campaign": "7월 · クラウドリップチラー&オールオーバーフェイス", "date": ""}, {"url": "https://www.instagram.com/p/DbdOCpfE9lt/", "platform": "instagram", "account": "___m.i.k.i______", "campaign": "7월 · クラウドリップチラー&オールオーバーフェイス", "date": ""}, {"url": "https://www.instagram.com/p/Da5NaO2mE7E/", "platform": "instagram", "account": "tmilk1128a", "campaign": "7월 · クラウドリップチラー&オールオーバーフェイス", "date": ""}, {"url": "https://www.instagram.com/p/DbIp68FCTOU/", "platform": "instagram", "account": "yuna_cosme7", "campaign": "7월 · クラウドリップチラー&オールオーバーフェイス", "date": ""}, {"url": "https://www.instagram.com/p/Da5LgnwEjHD/", "platform": "instagram", "account": "c_u.xx02", "campaign": "7월 · クラウドリップチラー&オールオーバーフェイス", "date": ""}, {"url": "https://www.instagram.com/p/Da84f8pkyY3/", "platform": "instagram", "account": "sweetfairy_kumi", "campaign": "7월 · クラウドリップチラー&オールオーバーフェイス", "date": ""}, {"url": "https://www.instagram.com/p/DbXtzuAk7U9/", "platform": "instagram", "account": "yukka1111", "campaign": "7월 · クラウドリップチラー&オールオーバーフェイス", "date": ""}, {"url": "https://www.instagram.com/p/DbA4NV0k1PL/", "platform": "instagram", "account": "merci_yuni", "campaign": "7월 · クラウドリップチラー&オールオーバーフェイス", "date": ""}, {"url": "https://www.instagram.com/p/DbC8p5-CfYq/", "platform": "instagram", "account": "yosh1no.2nd", "campaign": "7월 · クラウドリップチラー&オールオーバーフェイス", "date": ""}, {"url": "https://www.instagram.com/p/DbH1u_5miKd/", "platform": "instagram", "account": "fulfulfulugi", "campaign": "7월 · クラウドリップチラー&オールオーバーフェイス", "date": ""}, {"url": "https://www.instagram.com/reel/DbaSvdxJvRg/", "platform": "instagram", "account": "www0373", "campaign": "7월 · オールオーバーフェイス", "date": ""}, {"url": "https://www.instagram.com/reel/Da4_KFbTAzM/", "platform": "instagram", "account": "myfavo_gram", "campaign": "7월 · オールオーバーフェイス", "date": ""}, {"url": "https://www.instagram.com/reel/Da5B7-9T30l/", "platform": "instagram", "account": "_1028.nm", "campaign": "7월 · オールオーバーフェイス", "date": ""}, {"url": "https://www.instagram.com/reel/Da4_hlnTH4Y/", "platform": "instagram", "account": "mira_tan_official", "campaign": "7월 · オールオーバーフェイス", "date": ""}, {"url": "https://www.instagram.com/reel/DbdL4SDT8BI/", "platform": "instagram", "account": "maru.nail365", "campaign": "7월 · オールオーバーフェイス", "date": ""}, {"url": "https://www.instagram.com/reel/DbKXY7EuJ01/", "platform": "instagram", "account": "coco_log15", "campaign": "7월 · オールオーバーフェイス", "date": ""}, {"url": "https://www.instagram.com/reel/DbAvdXdSwrz/", "platform": "instagram", "account": "91_nakauuuuu_27", "campaign": "7월 · オールオーバーフェイス", "date": ""}, {"url": "https://www.instagram.com/reel/Da7FAv4hFvX/", "platform": "instagram", "account": "pupupu.111", "campaign": "7월 · オールオーバーフェイス", "date": ""}, {"url": "https://www.instagram.com/reel/Dbc0eoDv-sx/", "platform": "instagram", "account": "ouchieigo_harunokiroku", "campaign": "7월 · オールオーバーフェイス", "date": ""}, {"url": "https://www.instagram.com/reel/Da6TGDey1Fw/", "platform": "instagram", "account": "karako.colorfulperfume", "campaign": "7월 · オールオーバーフェイス", "date": ""}, {"url": "https://www.instagram.com/reel/DbCeEKwypIq/", "platform": "instagram", "account": "hideko.nkd", "campaign": "7월 · クラウドリップチラー", "date": ""}, {"url": "https://www.instagram.com/reel/Da7yuEuTn6L/", "platform": "instagram", "account": "_1028.nm", "campaign": "7월 · クラウドリップチラー", "date": ""}, {"url": "https://www.instagram.com/reel/Da7PNIQt22z/", "platform": "instagram", "account": "runatama3", "campaign": "7월 · クラウドリップチラー", "date": ""}, {"url": "https://www.instagram.com/reel/Da8p4BLyb0o/", "platform": "instagram", "account": "dolphin.22477851", "campaign": "7월 · クラウドリップチラー", "date": ""}, {"url": "https://www.instagram.com/reel/Da4_PHCvpRL/", "platform": "instagram", "account": "n.a.m.i__k", "campaign": "7월 · クラウドリップチラー&オールオーバーフェイス", "date": ""}, {"url": "https://www.instagram.com/reel/Da5hd25vwzN/", "platform": "instagram", "account": "yuko.s.44", "campaign": "7월 · クラウドリップチラー&オールオーバーフェイス", "date": ""}, {"url": "https://www.instagram.com/reel/Da5CjoZNj4R/", "platform": "instagram", "account": "iii_vii_iii", "campaign": "7월 · クラウドリップチラー&オールオーバーフェイス", "date": ""}, {"url": "https://www.instagram.com/reel/DbDO9PNqimW/", "platform": "instagram", "account": "erin_cindy2", "campaign": "7월 · クラウドリップチラー&オールオーバーフェイス", "date": ""}, {"url": "https://www.instagram.com/reel/DbFgy1-JrTW/", "platform": "instagram", "account": "kaki_chan0723", "campaign": "7월 · クラウドリップチラー&オールオーバーフェイス", "date": ""}, {"url": "https://www.instagram.com/reel/DbZieYxJpt-/", "platform": "instagram", "account": "a.mi_oshi_", "campaign": "7월 · クラウドリップチラー&オールオーバーフェイス", "date": ""}, {"url": "https://www.instagram.com/reel/Da7Ex29BpEO/", "platform": "instagram", "account": "pupupu.111", "campaign": "7월 · クラウドリップチラー&オールオーバーフェイス", "date": ""}, {"url": "https://www.instagram.com/reel/Dbb6MCuT81L/", "platform": "instagram", "account": "corosakota0316", "campaign": "7월 · クラウドリップチラー&オールオーバーフェイス", "date": ""}, {"url": "https://www.instagram.com/reel/DbDeEIsTW7D/", "platform": "instagram", "account": "saennukirarinpa", "campaign": "7월 · クラウドリップチラー&オールオーバーフェイス", "date": ""}, {"url": "https://www.youtube.com/watch?v=yZ0LRFtmn_k", "platform": "youtube", "account": "키리마루", "campaign": "9월 메가와리 · 올 오버 페이스 블러쉬 FW", "date": "2026-08-28", "views": 730274, "likes": 4361, "comments": 287, "asOf": "2026-12-18", "channel": "きりまる"}, {"url": "https://www.tiktok.com/@bibi000118/video/7678299995375701256", "platform": "tiktok", "account": "bibi000118", "campaign": "9월 메가와리 · 올 오버 페이스 블러쉬 FW", "date": "2026-08-26"}, {"url": "https://www.instagram.com/reel/DcnJlRJxvVe/", "platform": "instagram", "account": "me_.3ll", "campaign": "9월 메가와리 · 올 오버 페이스 블러쉬 FW", "date": "2026-08-28"}, {"url": "https://vt.tiktok.com/ZSVVGyKyG/", "platform": "tiktok", "account": "___ky0.o", "campaign": "9월 메가와리 · 올 오버 페이스 블러쉬 FW", "date": "2026-08-27"}, {"url": "https://www.instagram.com/reel/DcnPwo8TrQW/", "platform": "instagram", "account": "ren.eclair", "campaign": "9월 메가와리 · 올 오버 페이스 블러쉬 FW", "date": "2026-09-02"}, {"url": "https://www.instagram.com/reel/Dc3Wt4_hjNV/", "platform": "instagram", "account": "ss_0390", "campaign": "9월 메가와리 · 올 오버 페이스 블러쉬 FW", "date": "2026-09-04"}, {"url": "https://www.instagram.com/reel/Dcs8zrwyKXb/", "platform": "instagram", "account": "uitaem", "campaign": "9월 메가와리 · 올 오버 페이스 블러쉬 FW", "date": "2026-08-31"}, {"url": "https://www.instagram.com/reel/DcyBb3YTl_l/", "platform": "instagram", "account": "immegx_", "campaign": "9월 메가와리 · 올 오버 페이스 블러쉬 FW", "date": "2026-09-02"}, {"url": "https://www.instagram.com/reel/DciaaypSAN8/", "platform": "instagram", "account": "_ma._.96_", "campaign": "9월 메가와리 · 올 오버 페이스 블러쉬 FW", "date": "2026-08-27"}, {"url": "https://www.instagram.com/reel/DcyDxwhOmOq/", "platform": "instagram", "account": "ll09ll0_", "campaign": "9월 메가와리 · 올 오버 페이스 블러쉬 FW", "date": "2026-09-02"}, {"url": "https://www.instagram.com/reel/Dcs1Ukezx3b/", "platform": "instagram", "account": "masomasodesu", "campaign": "9월 메가와리 · 올 오버 페이스 블러쉬 FW", "date": "2026-08-31"}, {"url": "https://www.instagram.com/reel/Dcx-VHTBurt/", "platform": "instagram", "account": "yqoo._", "campaign": "9월 메가와리 · 올 오버 페이스 블러쉬 FW", "date": "2026-09-02"}, {"url": "https://www.instagram.com/reel/DclNBkFytMO/", "platform": "instagram", "account": "unn_nel", "campaign": "9월 메가와리 · 올 오버 페이스 블러쉬 FW", "date": "2026-08-28"}, {"url": "https://www.instagram.com/reel/Dcvo8vQzJEr/", "platform": "instagram", "account": "imusuka_", "campaign": "9월 메가와리 · 올 오버 페이스 블러쉬 FW", "date": "2026-09-01"}, {"url": "https://www.instagram.com/reel/Dcx9Ctcvt4c/", "platform": "instagram", "account": "mmh_0o", "campaign": "9월 메가와리 · 올 오버 페이스 블러쉬 FW", "date": "2026-09-02"}, {"url": "https://www.instagram.com/reel/Dc0W_CZTx9D/", "platform": "instagram", "account": "llty_yaya", "campaign": "9월 메가와리 · 올 오버 페이스 블러쉬 FW", "date": ""}, {"url": "https://www.instagram.com/reel/DcqP955Sxd6/", "platform": "instagram", "account": "moe.__.tun", "campaign": "9월 메가와리 · 올 오버 페이스 블러쉬 FW", "date": "2026-08-30"}, {"url": "https://www.instagram.com/reel/Dcx44OJSgTe/", "platform": "instagram", "account": "_2525_neko", "campaign": "9월 메가와리 · 올 오버 페이스 블러쉬 FW", "date": "2026-09-02"}, {"url": "https://www.instagram.com/reel/DclJT6qI8EE/", "platform": "instagram", "account": "sora_1109", "campaign": "9월 메가와리 · 올 오버 페이스 블러쉬 FW", "date": "2026-08-28"}, {"url": "https://x.com/807B05X26/status/2104541781249638449", "platform": "x", "account": "807B05X26", "campaign": "10월 매가포 · 올 오버 페이스 블러쉬 FW", "date": "2026-09-28"}, {"url": "https://x.com/fleurs_confite/status/2104886851882700828", "platform": "x", "account": "fleurs_confite", "campaign": "10월 매가포 · 올 오버 페이스 블러쉬 FW", "date": "2026-09-29"}, {"url": "https://x.com/__pu__09/status/2104514785140486381", "platform": "x", "account": "__pu__09", "campaign": "10월 매가포 · 올 오버 페이스 블러쉬 FW", "date": "2026-09-28"}, {"url": "https://x.com/148cm__biyoota/status/2104497695926919343", "platform": "x", "account": "148cm__biyoota", "campaign": "10월 매가포 · 올 오버 페이스 블러쉬 FW", "date": "2026-09-28"}, {"url": "https://x.com/aibymakeupppp/status/2103041156485615930", "platform": "x", "account": "aibymakeupppp", "campaign": "10월 매가포 · 올 오버 페이스 블러쉬 FW", "date": "2026-09-28"}, {"url": "https://x.com/higumanopi/status/2104543397566611935", "platform": "x", "account": "higumanopi", "campaign": "10월 매가포 · 올 오버 페이스 블러쉬 FW", "date": ""}, {"url": "https://x.com/namo_1203/status/2103048549730849200", "platform": "x", "account": "namo_1203", "campaign": "10월 매가포 · 올 오버 페이스 블러쉬 FW", "date": "2026-09-28"}, {"url": "https://x.com/i_1031_a/status/2104483068488860112", "platform": "x", "account": "i_1031_a", "campaign": "10월 매가포 · 올 오버 페이스 블러쉬 FW", "date": "2026-09-28"}, {"url": "https://x.com/_hakumaichan_/status/2105624939600744809", "platform": "x", "account": "_hakumaichan_", "campaign": "10월 매가포 · 올 오버 페이스 블러쉬 FW", "date": "2026-10-01"}, {"url": "https://x.com/fleurir_pc/status/2106318043492299144", "platform": "x", "account": "fleurir_pc", "campaign": "10월 매가포 · 올 오버 페이스 블러쉬 FW", "date": "2026-10-03"}, {"url": "https://www.instagram.com/reels/Dd0wovYSGFA/", "platform": "instagram", "account": "rioringram_", "campaign": "10월 매가포 · 올 오버 페이스 블러쉬 FW", "date": "2026-09-28"}, {"url": "https://www.instagram.com/reel/Dd3pLccRStu/", "platform": "instagram", "account": "urara1204", "campaign": "10월 매가포 · 올 오버 페이스 블러쉬 FW", "date": "2026-09-30"}, {"url": "https://www.instagram.com/reel/Dd1Ha8nTSdm/", "platform": "instagram", "account": "blue_moon.121", "campaign": "10월 매가포 · 올 오버 페이스 블러쉬 FW", "date": "2026-09-28"}, {"url": "https://www.instagram.com/reel/Dd3V_TeBsef/", "platform": "instagram", "account": "mizuta_ayami", "campaign": "10월 매가포 · 올 오버 페이스 블러쉬 FW", "date": "2026-09-29"}, {"url": "https://www.instagram.com/reel/DeJg3o0v3NW/", "platform": "instagram", "account": "aisuchan_ss", "campaign": "10월 매가포 · 올 오버 페이스 블러쉬 FW", "date": "2026-10-06"}, {"url": "https://www.instagram.com/reel/Dd8zCwjycfv/", "platform": "instagram", "account": "mmh_0o", "campaign": "10월 매가포 · 올 오버 페이스 블러쉬 FW", "date": "2026-10-01"}, {"url": "https://www.instagram.com/reel/Dd07HVLorSX/", "platform": "instagram", "account": "sora_1109", "campaign": "10월 매가포 · 올 오버 페이스 블러쉬 FW", "date": "2026-09-28"}, {"url": "https://www.instagram.com/reel/Dd1JGMDvd0q/", "platform": "instagram", "account": "s_oo0gh", "campaign": "10월 매가포 · 올 오버 페이스 블러쉬 FW", "date": "2026-09-28"}, {"url": "https://www.instagram.com/reel/Dd3pygjI7O3/", "platform": "instagram", "account": "__mint__makeup", "campaign": "10월 매가포 · 올 오버 페이스 블러쉬 FW", "date": "2026-09-29"}, {"url": "https://www.instagram.com/reel/Dd8q6OkBu2F/", "platform": "instagram", "account": "yqoo._", "campaign": "10월 매가포 · 올 오버 페이스 블러쉬 FW", "date": "2026-10-01"}]</script>
+<script>
+// ---------- 긴 표 나눠 보기: N개씩 보기 + 검색 + 페이지 번호 (여러 탭이 같이 쓴다) ----------
+window.PG = (function(){
+  const reg = {}, PERS = [20, 50, 100, 300];
+  const e = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+  function use(id, render, per){ if (!reg[id]) reg[id] = {per:per || 20, page:1, q:''}; reg[id].render = render; return reg[id]; }
+  // list 를 검색어로 거르고 지금 페이지만 잘라 준다. 각 항목의 전체 순위(0부터)는 rank 로 함께 준다
+  function cut(id, list, textOf){
+    const st = reg[id], q = st.q.trim().toLowerCase();
+    const ranked = list.map((x, i) => ({x, rank:i})), hit = q && textOf ? ranked.filter(o => String(textOf(o.x)).toLowerCase().includes(q)) : ranked;
+    const pages = Math.max(1, Math.ceil(hit.length / st.per)); if (st.page > pages) st.page = pages;
+    return {rows:hit.slice((st.page - 1) * st.per, st.page * st.per), total:hit.length, all:hit.map(o => o.x), pages, page:st.page};
+  }
+  function top(id, total, search){
+    const st = reg[id];
+    return `<div class="pgtop"><b>조회결과 <em>${total.toLocaleString()}</em></b><div class="pgctl"><select data-pgper="${id}" aria-label="한 페이지에 볼 개수">${PERS.map(n => `<option value="${n}"${n === st.per ? ' selected' : ''}>${n}개씩 보기</option>`).join('')}</select>` +
+      (search ? `<label class="pgq"><input type="search" data-pgq="${id}" placeholder="${search === true ? '페이지 내 검색' : e(search)}" value="${e(st.q)}" aria-label="검색"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M10 3a7 7 0 0 1 5.6 11.2l4.6 4.6-1.4 1.4-4.6-4.6A7 7 0 1 1 10 3Zm0 2a5 5 0 1 0 0 10 5 5 0 0 0 0-10Z"/></svg></label>` : '') + '</div></div>';
+  }
+  function bot(id, page, pages){
+    if (pages <= 1) return `<nav class="pgbot" aria-label="페이지"><button type="button" disabled>«</button><button type="button" disabled>‹</button><button type="button" class="on" aria-current="page">1</button><button type="button" disabled>›</button><button type="button" disabled>»</button></nav>`;
+    const a = Math.max(1, Math.min(page - 2, pages - 4)), b = Math.min(pages, a + 4), btn = (n, l, lab) => `<button type="button" data-pg="${id}" data-pgn="${n}"${n < 1 || n > pages || n === page ? ' disabled' : ''} aria-label="${lab}">${l}</button>`;
+    let h = btn(1, '«', '첫 페이지') + btn(page - 1, '‹', '이전 페이지');
+    for (let n = a; n <= b; n++) h += `<button type="button" data-pg="${id}" data-pgn="${n}"${n === page ? ' class="on" aria-current="page"' : ''}>${n}</button>`;
+    return `<nav class="pgbot" aria-label="페이지">${h}${btn(page + 1, '›', '다음 페이지')}${btn(pages, '»', '마지막 페이지')}</nav>`;
+  }
+  document.addEventListener('click', ev => { const b = ev.target.closest('[data-pg]'); if (!b || b.disabled) return; const st = reg[b.dataset.pg]; st.page = +b.dataset.pgn; st.render(); });
+  document.addEventListener('change', ev => { const t = ev.target; if (!t.matches || !t.matches('[data-pgper]')) return; const st = reg[t.dataset.pgper]; st.per = +t.value; st.page = 1; st.render(); });
+  document.addEventListener('input', ev => {
+    const t = ev.target; if (!t.matches || !t.matches('[data-pgq]')) return; const id = t.dataset.pgq, st = reg[id]; st.q = t.value; st.page = 1; st.render();
+    const el = document.querySelector(`[data-pgq="${id}"]`); if (el && el !== document.activeElement) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
+  });
+  return {use, cut, top, bot};
+})();
+</script>
 <script>
 (function(){
   // ---------- 샘플 데이터 생성 (고정 시드) ----------
@@ -1989,7 +2036,7 @@ header.top .ctlrow{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
     [...ks].sort().reverse().forEach(k => { const [y, m] = k.split('-').map(Number);
       MONTHS.push({s:new Date(y, m - 1, 1), e:new Date(y, m, 0, 23, 59, 59), label:`${y}년 ${String(m).padStart(2, '0')}월`}); });
   }
-  const irs = {month:0, type:'ig_feed', cat:'all', lang:'all', metric:'eng', sel:new Set(), lim:100, dir:'desc'};
+  const irs = {month:0, type:'ig_feed', cat:'all', lang:'all', metric:'eng', sel:new Set(), lim:1e9, dir:'desc'};
   // 랭킹을 한 번에 몇 개까지 볼지 (화면 표시만 바뀌고 수집 비용과는 상관없다)
   const RLIMS = [[100,'100개'],[300,'300개'],[1000,'1,000개'],[1e9,'전체']];
   const limSeg = (cur, attr) => `<span class="seg rklim" role="group" aria-label="한 번에 볼 개수">${RLIMS.map(([n,l]) => `<button type="button" data-${attr}="${n}" aria-pressed="${n === cur}">${l}</button>`).join('')}</span>`;
@@ -2026,11 +2073,14 @@ header.top .ctlrow{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
   }
   function renderIRank(){
     const pf = IRTYPE[irs.type];
-    const lim0 = irs.lim; irs.lim = 1e9; const all0 = irList(irs.month), prev = irs.month + 1 < MONTHS.length ? irList(irs.month + 1) : []; irs.lim = lim0;
-    const cur = all0.slice(0, irs.lim);
+    const all0 = irList(irs.month), prev = irs.month + 1 < MONTHS.length ? irList(irs.month + 1) : [];
+    PG.use('ir', renderIRank);
+    const pg = PG.cut('ir', all0, x => x.c.handle + ' ' + (x.c.persona || '')), cur = pg.rows.map(o => o.x), rk = pg.rows.map(o => o.rank);
+    document.getElementById('ir-pgtop').innerHTML = PG.top('ir', pg.total, '계정·이름 검색');
+    document.getElementById('ir-pgbot').innerHTML = PG.bot('ir', pg.page, pg.pages);
     const prank = new Map(prev.map((x,i) => [x.c.handle, i]));
     const tl = document.getElementById('ir-type'), ml = document.getElementById('ir-metric');
-    document.getElementById('ir-count').innerHTML = `총 ${all0.length.toLocaleString()}명${all0.length > cur.length ? ` 중 ${cur.length.toLocaleString()}명 표시` : ''}` + (all0.length > 100 ? limSeg(irs.lim, 'irlim') : '');
+    document.getElementById('ir-count').textContent = `총 ${all0.length.toLocaleString()}명`;
     document.getElementById('ir-sum').textContent = [MONTHS[irs.month].label, tl.options[tl.selectedIndex].text, document.getElementById('ir-cat').selectedOptions[0].text, document.getElementById('ir-lang').selectedOptions[0].text, ml.options[ml.selectedIndex].text].join(' | ');
     const hasG = groupOptions('ir-group', pf);
     [...irs.sel].forEach(h => { if (!cur.some(x => x.c.handle === h)) irs.sel.delete(h); });
@@ -2038,8 +2088,8 @@ header.top .ctlrow{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
     const cols = [['eng','평균 인게이지먼트 수'],['followers','팔로워 수'],['likes','평균 좋아요 수'],['vviews','평균 동영상 조회 수'],['shares','평균 공유 수']];
     const all = cur.length && cur.every(x => irs.sel.has(x.c.handle));
     document.getElementById('ir-table').innerHTML = `<thead><tr><th><input type="checkbox" data-irall aria-label="전체 선택"${all ? ' checked' : ''}> No.</th><th>계정</th>${cols.map(([k,n]) => `<th class="num${k === irs.metric ? ' on' : ''}" aria-sort="${k === irs.metric ? (irs.dir === 'asc' ? 'ascending' : 'descending') : 'none'}"><button type="button" class="irsort" data-irsort="${k}" title="눌러서 ${k === irs.metric && irs.dir === 'desc' ? '오름차순' : '내림차순'}으로 보기">${k === irs.metric ? '<span class="irtro" aria-hidden="true">🏆</span> ' : ''}${n}<span class="irarr" aria-hidden="true">${k === irs.metric ? (irs.dir === 'asc' ? '▲' : '▼') : '↕'}</span></button></th>`).join('')}</tr></thead><tbody>` +
-      (cur.length ? cur.map((x,i) => {
-        const p = prank.get(x.c.handle);
+      (cur.length ? cur.map((x,j) => {
+        const i = rk[j], p = prank.get(x.c.handle);
         const chg = !prev.length ? '' : p == null ? '<span class="rkchg new">NEW</span>' : p === i ? '<span class="rkchg same">-</span>' : p > i ? `<span class="rkchg up">▲${p - i}</span>` : `<span class="rkchg down">▼${i - p}</span>`;
         return `<tr><td><label class="gaddrow"><input type="checkbox" data-irsel="${esc(x.c.handle)}"${irs.sel.has(x.c.handle) ? ' checked' : ''} aria-label="${esc(x.c.handle)} 선택"> <b>${i + 1}</b>${chg}</label></td>
           <td><a class="acc acclink" href="${esc(profileUrl(pf, x.c.handle))}" target="_blank" rel="noopener" title="${esc(x.c.handle)} 계정 열기">${avatarHtml(x.c, pf)}<span><b>${esc(x.c.handle)}</b><small>${esc(x.c.persona)}</small></span></a></td>
@@ -2240,34 +2290,38 @@ header.top .ctlrow{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
     document.getElementById('cr-week').value = crs.week; document.getElementById('cr-ad').value = crs.ad; document.getElementById('cr-ret').value = crs.ret; document.getElementById('cr-lang').value = crs.lang;
     document.querySelectorAll('[data-crview]').forEach(b => b.setAttribute('aria-pressed', b.dataset.crview === crs.view));
     crRange(); drpLabel();
-    const full = filterContents(crs).sort((a,b) => b.score - a.score), list = full.slice(0, crs.lim);
-    document.getElementById('cr-count').innerHTML = `총 ${full.length.toLocaleString()}개${full.length > list.length ? ` 중 ${list.length.toLocaleString()}개 표시` : ''}` + (full.length > 100 ? limSeg(crs.lim, 'crlim') : '');
+    const full = filterContents(crs).sort((a,b) => b.score - a.score);
+    PG.use('cr', renderCRank);
+    const pg = PG.cut('cr', full, x => [x.caption, x.creator.handle, x.creator.persona, x.brands.join(' '), x.prods.join(' ')].join(' ')), list = pg.rows.map(o => o.x), rk = pg.rows.map(o => o.rank);
+    document.getElementById('cr-pgtop').innerHTML = full.length ? PG.top('cr', pg.total, '캡션·계정·브랜드 검색') : '';
+    document.getElementById('cr-pgbot').innerHTML = full.length ? PG.bot('cr', pg.page, pg.pages) : '';
+    document.getElementById('cr-count').textContent = `총 ${full.length.toLocaleString()}개`;
     document.getElementById('cr-tr').setAttribute('aria-pressed', trOn); document.getElementById('cr-tr').textContent = trOn ? '원문 보기' : '한국어로 번역';
     if (trOn) translateList(list, 'cr-trmsg', renderCRank);
     document.getElementById('cr-qs').innerHTML = QS.map(([t,q,id]) => `<button type="button" class="qchip" data-crq="${id}" aria-pressed="${crs.q === id}"><i>${t}</i>${q}</button>`).join('');
-    document.getElementById('cr-ans').innerHTML = crs.q ? answer(crs.q, list) : '<p class="sub">궁금한 질문을 누르면 지금 조건의 콘텐츠를 분석해서 보여줘요.</p>';
+    document.getElementById('cr-ans').innerHTML = crs.q ? answer(crs.q, full) : '<p class="sub">궁금한 질문을 누르면 지금 조건의 콘텐츠를 분석해서 보여줘요.</p>';
     groupOptions('cr-group', CTPF[crs.type]);
     const mName = isViewType(crs.type) ? '조회 수' : '스코어';
     const tag = (arr, cls) => arr.length ? arr.slice(0, 2).map(x => `<span class="ctag ${cls || ''}">${esc(x)}</span>`).join(' ') + (arr.length > 2 ? ` <span class="ctag">+${arr.length - 2}</span>` : '') : '<span class="na">-</span>';
-    renderCrTop5(list, mName);
+    renderCrTop5(full, mName);
     const out = document.getElementById('cr-out');
     if (!list.length) { out.innerHTML = `<p class="empty">${crs.main === 'beauty' ? '조건에 맞는 콘텐츠가 없어요.' : '지금은 뷰티 대분류만 수집해요.'}</p>`; return; }
     if (crs.view === 'card') {
-      out.innerHTML = '<div class="cgrid">' + list.map((x,i) => `<article class="ccard"><button type="button" class="ctile${x.thumb ? ' has-img' : ''}" data-crprev="${esc(x.id)}" style="background:${x.bg}" aria-label="콘텐츠 미리보기"><b>${i + 1}</b><span>${esc(capOf(x))}</span></button><div class="cbody">
+      out.innerHTML = '<div class="cgrid">' + list.map((x,j) => { const i = rk[j]; return `<article class="ccard"><button type="button" class="ctile${x.thumb ? ' has-img' : ''}" data-crprev="${esc(x.id)}" style="background:${x.bg}" aria-label="콘텐츠 미리보기"><b>${i + 1}</b><span>${esc(capOf(x))}</span></button><div class="cbody">
         <div class="pmeta"><span>${plink(x.platform, x.creator.handle, '@' + esc(x.creator.handle))}</span><span>${ymd(x.date)}${x.url ? ` · <a href="${esc(x.url)}" target="_blank" rel="noopener">원본</a>` : ''}</span></div>
         <div class="tags"><span class="ctag cat">${esc(x.cat)}</span><span class="ctag">${esc(x.sub)}</span>${x.ad ? '<span class="ctag ad">광고/협찬</span>' : ''}</div>
         <div class="irow"><b>${mName} ${fmtN(x.score)}</b><span>♥ ${fmtN(x.likes)} · 💬 ${fmtN(x.comments)}</span></div>
-        <button type="button" class="rkadd" data-cradd="${esc(x.creator.handle)}" aria-label="@${esc(x.creator.handle)} 그룹에 저장" title="그룹에 저장">＋</button></div></article>`).join('') + '</div>';
+        <button type="button" class="rkadd" data-cradd="${esc(x.creator.handle)}" aria-label="@${esc(x.creator.handle)} 그룹에 저장" title="그룹에 저장">＋</button></div></article>`; }).join('') + '</div>';
       return;
     }
     out.innerHTML = '<div class="box scroll gtable" style="padding:0"><table><thead><tr><th>순위</th><th><span style="display:inline-flex;align-items:center;gap:6px">콘텐츠' + (trAvail() ? `<button type="button" class="ghost trbtn${trBusy > 0 ? ' busy' : ''}" data-crtr aria-pressed="${trOn}" style="margin-left:4px">${trBusy > 0 ? '번역 중…' : trOn ? '원문 보기' : '한국어로 번역'}</button>` : '') + '</span></th><th>중분류</th><th>세부분류</th><th>광고 유형</th><th>브랜드</th><th>제품명</th><th>유통사</th><th>계정/채널</th><th class="num">팔로워 수</th><th class="num">스코어</th><th class="num">조회 수</th><th class="num">좋아요 수</th><th class="num">댓글 수</th></tr></thead><tbody>' +
-      list.map((x,i) => `<tr><td><b>${i + 1}</b></td>
+      list.map((x,j) => { const i = rk[j]; return `<tr><td><b>${i + 1}</b></td>
         <td><div class="ccell"><button type="button" class="cthumb" data-crprev="${esc(x.id)}" style="background:${x.bg}" aria-label="콘텐츠 미리보기" title="미리보기"></button><span><p>${x.url ? `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(capOf(x))}</a>` : esc(capOf(x))}</p><small>${ymd(x.date)}</small></span></div></td>
         <td><span class="ctag cat">${esc(x.cat)}</span></td><td><span class="ctag">${esc(x.sub)}</span></td>
         <td>${x.ad ? '<span class="ctag ad">광고/협찬</span>' : '<span class="na">-</span>'}</td>
         <td>${tag(x.brands)}</td><td>${tag(x.prods)}</td><td>${tag(x.rets)}</td>
         <td><div class="acc" style="min-width:190px"><a class="acc acclink" href="${esc(profileUrl(x.platform || 'instagram', x.creator.handle))}" target="_blank" rel="noopener" title="${esc(x.creator.handle)} 계정 열기">${avatarHtml(x.creator, x.platform || 'instagram')}<span><b>${esc(x.creator.handle)}</b><small>${esc(x.creator.persona)}</small></span></a><button type="button" class="rkadd" data-cradd="${esc(x.creator.handle)}" aria-label="@${esc(x.creator.handle)} 그룹에 저장" title="그룹에 저장">＋</button></div></td>
-        <td class="num">${fmtC(x.creator.followers)}</td><td class="num"><b>${fmtC(x.score)}</b></td><td class="num">${x.views == null ? '<span class="na">-</span>' : fmtC(x.views)}</td><td class="num">${fmtC(x.likes)}</td><td class="num">${fmtC(x.comments)}</td></tr>`).join('') + '</tbody></table></div>';
+        <td class="num">${fmtC(x.creator.followers)}</td><td class="num"><b>${fmtC(x.score)}</b></td><td class="num">${x.views == null ? '<span class="na">-</span>' : fmtC(x.views)}</td><td class="num">${fmtC(x.likes)}</td><td class="num">${fmtC(x.comments)}</td></tr>`; }).join('') + '</tbody></table></div>';
   }
 
   // ---------- 브랜드 점유 현황 ----------
@@ -2405,7 +2459,7 @@ header.top .ctlrow{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
     const t = e.target, id = t.id;
     if (id === 'ir-month') irs.month = +t.value; else if (id === 'ir-type') { irs.type = t.value; irs.sel.clear(); } else if (id === 'ir-cat') irs.cat = t.value; else if (id === 'ir-lang') irs.lang = t.value; else if (id === 'ir-metric') { irs.metric = t.value; irs.dir = 'desc'; }
     else if (t.matches('[data-irsel]')) { t.checked ? irs.sel.add(t.dataset.irsel) : irs.sel.delete(t.dataset.irsel); }
-    else if (t.matches('[data-irall]')) { irList(irs.month).forEach(x => t.checked ? irs.sel.add(x.c.handle) : irs.sel.delete(x.c.handle)); }
+    else if (t.matches('[data-irall]')) { [...document.querySelectorAll('#ir-table [data-irsel]')].forEach(c => t.checked ? irs.sel.add(c.dataset.irsel) : irs.sel.delete(c.dataset.irsel)); }
     else if (id === 'cr-type') { crs.type = t.value; return renderCRank(); }
     else if (id === 'cr-week') { crs.week = +t.value; return renderCRank(); } else if (id === 'cr-ad') { crs.ad = t.value; return renderCRank(); } else if (id === 'cr-ret') { crs.ret = t.value; return renderCRank(); } else if (id === 'cr-lang') { crs.lang = t.value; return renderCRank(); }
     else if (id === 'bs-week') { bss.week = +t.value; return renderBShare(); } else if (id === 'bs-ad') { bss.ad = t.value; return renderBShare(); } else if (id === 'bs-ret') { bss.ret = t.value; return renderBShare(); }
@@ -2547,9 +2601,11 @@ header.top .ctlrow{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
     const list = rows.filter(r => (sd.st === 'all' || String(r.status ?? 0) === sd.st) && inCamp(r) && (sd.pf === 'all' || r.pf === sd.pf) &&
       (!q || [r.handle, r.name, r.campaign, r.note, r.owner].join(' ').toLowerCase().includes(q)) && passCF(r))
       .sort((a, b) => { if (sd.sort) { const g = colOf(sd.sort.k).s, x = g(a), y = g(b); const d = typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(String(y), 'ko'); if (d) return d * sd.sort.dir; } return (b.updated || '').localeCompare(a.updated || ''); });
-    shownAll = list; shown = list.slice(0, sd.lim); cfBar(); selBar();
-    const LIMS = [20, 100, 500, 1000, 10000];
-    $('sd-pager').innerHTML = list.length ? `<span class="sub">${fmt(list.length)}명 중 ${fmt(shown.length)}명 표시</span><div class="seg" role="group" aria-label="한 번에 볼 줄 수">${LIMS.map(n => `<button type="button" data-sdlim="${n}" aria-pressed="${sd.lim === n}">${fmt(n)}개씩</button>`).join('')}</div>` : '';
+    PG.use('sd-pg', render);
+    const pg = PG.cut('sd-pg', list);
+    shownAll = list; shown = pg.rows.map(o => o.x); cfBar(); selBar();
+    $('sd-pgbot').innerHTML = list.length ? PG.bot('sd-pg', pg.page, pg.pages) : '';
+    $('sd-pager').innerHTML = list.length ? PG.top('sd-pg', list.length, false) : '';
     const head = headHtml();
     if (!ready) { $('sd-table').innerHTML = head + '<tbody><tr><td colspan="15" class="empty">불러오는 중이에요…</td></tr></tbody>'; return; }
     if (!list.length) { $('sd-table').innerHTML = head + `<tbody><tr><td colspan="15" class="empty">${rows.length ? '조건에 맞는 인플루언서가 없어요.' : '아직 등록된 인플루언서가 없어요. 오른쪽 위 ＋ 인플루언서 추가로 시작해 보세요.'}</td></tr></tbody>`; return; }
