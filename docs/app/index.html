@@ -583,6 +583,20 @@ button.ctile{border:0;width:100%;text-align:left;cursor:zoom-in;font:inherit;col
 .sdbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .sdselbar[hidden]{display:none}.sdselbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:8px 12px;border-radius:10px;background:var(--accent-soft);font-size:13px}
 .sdselbar select{font:inherit;font-size:13px;color:var(--fg);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:6px 8px}
+.crtable table{min-width:0;width:max-content}
+.crtable th,.crtable td{border-right:1px solid var(--line);padding:10px 12px}
+.crtable th:last-child,.crtable td:last-child{border-right:0}
+.crtable .crrk{width:52px;text-align:center}
+.crtable td.crcap{min-width:300px;max-width:340px;white-space:normal}
+.crtable td .acc{min-width:0;max-width:230px}.crtable td .acc span{min-width:0;overflow:hidden}.crtable td .acc b,.crtable td .acc small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:150px}
+.crtable td.num{min-width:88px}
+.crdrag{cursor:grab;user-select:none}.crdrag:active{cursor:grabbing}
+.crdrag .grip{color:var(--faint);margin-right:6px;font-size:11px}
+.crdrag.num .grip{float:left}
+.crdrag.dragging{opacity:.45}
+.crdrag.dropl{box-shadow:inset 3px 0 0 var(--accent)}.crdrag.dropr{box-shadow:inset -3px 0 0 var(--accent)}
+.crdraghint{margin:0;padding:8px 18px;background:var(--surface);border-left:1px solid var(--line);border-right:1px solid var(--line);font-size:12px}
+.linkbtn{all:unset;cursor:pointer;color:var(--accent);text-decoration:underline;text-underline-offset:2px;margin-left:6px}
 .pgtop{display:flex;flex-direction:column;gap:12px;background:var(--surface);border:1px solid var(--line);border-bottom:0;border-radius:12px 12px 0 0;padding:16px 18px 12px}
 .pgtop b{font-size:15px}.pgtop em{font-style:normal;color:var(--accent);margin-left:4px}
 .pgctl{display:flex;gap:8px;flex-wrap:wrap}
@@ -591,7 +605,7 @@ button.ctile{border:0;width:100%;text-align:left;cursor:zoom-in;font:inherit;col
 .pgq input{padding:7px 32px 7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--fg);font:inherit;font-size:13px;width:220px}
 .pgq svg{position:absolute;right:10px;color:var(--muted);pointer-events:none}
 .pgwrap > *, .pgwrap #cr-out > .box{margin-top:0;margin-bottom:0}
-.pgtop + .box,#ir-pgtop:not(:empty) + .box,#cr-pgtop:not(:empty) + #cr-out > .box:first-child{border-top-left-radius:0;border-top-right-radius:0;margin-top:0}
+.pgtop + .box,#ir-pgtop:not(:empty) + .box,#cr-pgtop:not(:empty) + #cr-out > .box:first-child,.crdraghint + .box{border-top-left-radius:0;border-top-right-radius:0;margin-top:0}
 .pgbot{display:flex;justify-content:center;gap:4px;padding:12px 0 4px}
 .pgbot button{min-width:30px;height:30px;border:0;border-radius:6px;background:none;color:var(--muted);font:inherit;font-size:14px;cursor:pointer}
 .pgbot button:hover:not(:disabled){background:var(--surface-2);color:var(--fg)}
@@ -2418,6 +2432,19 @@ window.PG = (function(){
         <div class="tbody">${x.thumb ? `<p class="ttext">${esc(capOf(x))}</p>` : ''}<span class="tdate">${d2(x.date)}</span></div>
         <div class="tstats">${tstat('v', x.views == null ? '-' : fmtC(x.views), hiV)}${tstat('l', fmtC(x.likes), !hiV)}${tstat('c', fmtC(x.comments), !hiV)}${tstat('s', x.shares == null ? '-' : fmtC(x.shares))}</div></article>`; }).join('') + '</div></section>';
   }
+  const CR_COLS0 = ['cat','ad','brands','prods','rets','acc','followers','score','views','likes','comments'];
+  function crColOrder(){ let o; try { o = JSON.parse(localStorage.getItem('crColOrder') || 'null'); } catch(e) {} o = Array.isArray(o) ? o.filter(k => CR_COLS0.includes(k)) : []; return [...o, ...CR_COLS0.filter(k => !o.includes(k))]; }
+  let crDragKey = null;
+  document.addEventListener('dragstart', e => { const th = e.target.closest && e.target.closest('th[data-crcol]'); if (!th) return; crDragKey = th.dataset.crcol; e.dataTransfer.effectAllowed = 'move'; try { e.dataTransfer.setData('text/plain', crDragKey); } catch(_) {} th.classList.add('dragging'); });
+  document.addEventListener('dragover', e => { const th = e.target.closest && e.target.closest('th[data-crcol]'); if (!th || !crDragKey) return; e.preventDefault(); document.querySelectorAll('th.dropl,th.dropr').forEach(t => t.classList.remove('dropl', 'dropr')); const r = th.getBoundingClientRect(); th.classList.add(e.clientX < r.left + r.width / 2 ? 'dropl' : 'dropr'); });
+  document.addEventListener('dragend', () => { crDragKey = null; document.querySelectorAll('th.dragging,th.dropl,th.dropr').forEach(t => t.classList.remove('dragging', 'dropl', 'dropr')); });
+  document.addEventListener('drop', e => {
+    const th = e.target.closest && e.target.closest('th[data-crcol]'); if (!th || !crDragKey) return; e.preventDefault();
+    const to = th.dataset.crcol, before = th.classList.contains('dropl'); if (to === crDragKey) return;
+    const o = crColOrder().filter(k => k !== crDragKey); o.splice(o.indexOf(to) + (before ? 0 : 1), 0, crDragKey);
+    try { localStorage.setItem('crColOrder', JSON.stringify(o)); } catch(_) {} crDragKey = null; renderCRank();
+  });
+  document.addEventListener('click', e => { if (e.target.closest('[data-crcolreset]')) { try { localStorage.removeItem('crColOrder'); } catch(_) {} renderCRank(); } });
   function renderCRank(){
     document.getElementById('cr-main').innerHTML = segHtml(MAINS, crs.main, 'crmain');
     document.getElementById('cr-cat').innerHTML = segHtml(catOpts, crs.cat, 'crcat');
@@ -2449,14 +2476,24 @@ window.PG = (function(){
         <button type="button" class="rkadd" data-cradd="${esc(x.creator.handle)}" aria-label="@${esc(x.creator.handle)} 그룹에 저장" title="그룹에 저장">＋</button></div></article>`; }).join('') + '</div>';
       return;
     }
-    out.innerHTML = '<div class="box scroll gtable" style="padding:0"><table><thead><tr><th>순위</th><th><span style="display:inline-flex;align-items:center;gap:6px">콘텐츠' + (trAvail() ? `<button type="button" class="ghost trbtn${trBusy > 0 ? ' busy' : ''}" data-crtr aria-pressed="${trOn}" style="margin-left:4px">${trBusy > 0 ? '번역 중…' : trOn ? '원문 보기' : '한국어로 번역'}</button>` : '') + '</span></th><th>중분류</th><th>세부분류</th><th>광고 유형</th><th>브랜드</th><th>제품명</th><th>유통사</th><th>계정/채널</th><th class="num">팔로워 수</th><th class="num">스코어</th><th class="num">조회 수</th><th class="num">좋아요 수</th><th class="num">댓글 수</th></tr></thead><tbody>' +
-      list.map((x,j) => { const i = rk[j]; return `<tr><td><b>${i + 1}</b></td>
-        <td><div class="ccell"><button type="button" class="cthumb" data-crprev="${esc(x.id)}" style="background:${x.bg}" aria-label="콘텐츠 미리보기" title="미리보기"></button><span><p>${x.url ? `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(capOf(x))}</a>` : esc(capOf(x))}</p><small>${ymd(x.date)}</small></span></div></td>
-        <td><span class="ctag cat">${esc(x.cat)}</span></td><td><span class="ctag">${esc(x.sub)}</span></td>
-        <td>${x.ad ? '<span class="ctag ad">광고/협찬</span>' : '<span class="na">-</span>'}</td>
-        <td>${tag(x.brands)}</td><td>${tag(x.prods)}</td><td>${tag(x.rets)}</td>
-        <td><div class="acc" style="min-width:190px"><a class="acc acclink" href="${esc(profileUrl(x.platform || 'instagram', x.creator.handle))}" target="_blank" rel="noopener" title="${esc(x.creator.handle)} 계정 열기">${avatarHtml(x.creator, x.platform || 'instagram')}<span><b>${esc(x.creator.handle)}</b><small>${esc(x.creator.persona)}</small></span></a><button type="button" class="rkadd" data-cradd="${esc(x.creator.handle)}" aria-label="@${esc(x.creator.handle)} 그룹에 저장" title="그룹에 저장">＋</button></div></td>
-        <td class="num">${fmtC(x.creator.followers)}</td><td class="num"><b>${fmtC(x.score)}</b></td><td class="num">${x.views == null ? '<span class="na">-</span>' : fmtC(x.views)}</td><td class="num">${fmtC(x.likes)}</td><td class="num">${fmtC(x.comments)}</td></tr>`; }).join('') + '</tbody></table></div>';
+    // 순위·콘텐츠 뒤의 칸은 제목을 끌어서 순서를 바꿀 수 있다. 바꾼 순서는 이 브라우저에 저장된다
+    const view = isViewType(crs.type);
+    const CRC = {
+      cat:['분류', x => `<span class="ctag cat">${esc(x.cat)}</span> <span class="ctag">${esc(x.sub)}</span>`],
+      ad:['광고', x => x.ad ? '<span class="ctag ad">광고/협찬</span>' : '<span class="na">-</span>'],
+      brands:['브랜드', x => tag(x.brands)], prods:['제품명', x => tag(x.prods)], rets:['유통사', x => tag(x.rets)],
+      acc:['계정/채널', x => `<div class="acc"><a class="acc acclink" href="${esc(profileUrl(x.platform || 'instagram', x.creator.handle))}" target="_blank" rel="noopener" title="${esc(x.creator.handle)} 계정 열기">${avatarHtml(x.creator, x.platform || 'instagram')}<span><b>${esc(x.creator.handle)}</b><small>${esc(x.creator.persona)}</small></span></a><button type="button" class="rkadd" data-cradd="${esc(x.creator.handle)}" aria-label="@${esc(x.creator.handle)} 그룹에 저장" title="그룹에 저장">＋</button></div>`],
+      followers:['팔로워 수', x => fmtC(x.creator.followers), 1],
+      score:['스코어', x => `<b>${fmtC(x.score)}</b>`, 1],
+      views:['조회 수', x => x.views == null ? '<span class="na">-</span>' : view ? `<b>${fmtC(x.views)}</b>` : fmtC(x.views), 1],
+      likes:['좋아요 수', x => fmtC(x.likes), 1], comments:['댓글 수', x => fmtC(x.comments), 1],
+    };
+    const keys = crColOrder().filter(k => CRC[k] && !(view && k === 'score'));
+    out.innerHTML = '<p class="crdraghint sub">칸 제목을 끌어서 순서를 바꿀 수 있어요. <button type="button" class="linkbtn" data-crcolreset>기본 순서로</button></p><div class="box scroll gtable crtable" style="padding:0"><table><thead><tr><th class="crrk">순위</th><th class="crcap"><span style="display:inline-flex;align-items:center;gap:6px">콘텐츠' + (trAvail() ? `<button type="button" class="ghost trbtn${trBusy > 0 ? ' busy' : ''}" data-crtr aria-pressed="${trOn}" style="margin-left:4px">${trBusy > 0 ? '번역 중…' : trOn ? '원문 보기' : '한국어로 번역'}</button>` : '') + '</span></th>' +
+      keys.map(k => `<th class="crdrag${CRC[k][2] ? ' num' : ''}" draggable="true" data-crcol="${k}" title="끌어서 순서 바꾸기"><span class="grip" aria-hidden="true">⠿</span>${CRC[k][0]}</th>`).join('') + '</tr></thead><tbody>' +
+      list.map((x,j) => { const i = rk[j]; return `<tr><td class="crrk"><b>${i + 1}</b></td>
+        <td class="crcap"><div class="ccell"><button type="button" class="cthumb" data-crprev="${esc(x.id)}" style="background:${x.bg}" aria-label="콘텐츠 미리보기" title="미리보기"></button><span><p>${x.url ? `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(capOf(x))}</a>` : esc(capOf(x))}</p><small>${ymd(x.date)}</small></span></div></td>` +
+        keys.map(k => `<td${CRC[k][2] ? ' class="num"' : ''}>${CRC[k][1](x)}</td>`).join('') + '</tr>'; }).join('') + '</tbody></table></div>';
   }
 
   // ---------- 브랜드 점유 현황 ----------
