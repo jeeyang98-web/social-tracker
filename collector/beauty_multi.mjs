@@ -35,6 +35,16 @@ async function youtube(cfg, wk) {
       for (const it of r.items || []) if (!ids.has(it.id.videoId)) ids.set(it.id.videoId, q);
     } catch (e) { console.error(`유튜브 "${q}" 실패: ${e.message}`); }
   }
+  // 지정한 채널의 지난주 영상도 넣는다
+  for (const h of cfg.youtubeChannels || []) {
+    try {
+      const c = await call('/channels', { part: 'id', forHandle: '@' + h });
+      const cid = c.items?.[0]?.id; if (!cid) { console.log(`유튜브 채널 @${h} 못 찾음`); continue; }
+      const r = await call('/search', { part: 'id', type: 'video', channelId: cid, maxResults: 25, order: 'date',
+        publishedAfter: new Date(wk.from).toISOString(), publishedBefore: new Date(wk.to).toISOString() });
+      for (const it of r.items || []) if (!ids.has(it.id.videoId)) ids.set(it.id.videoId, '@' + h);
+    } catch (e) { console.error(`유튜브 채널 @${h} 실패: ${e.message}`); }
+  }
   const vids = [];
   const idList = [...ids.keys()];
   for (let i = 0; i < idList.length; i += 50) {
@@ -68,8 +78,18 @@ async function youtube(cfg, wk) {
 async function tiktok(cfg, wk) {
   const followers = {}, pics = {};
   try {
-    const got = await runActor('clockworks~tiktok-scraper', { hashtags: cfg.tiktokHashtags || cfg.hashtags, resultsPerPage: cfg.tiktokPerTag || 30,
-      shouldDownloadVideos: false, shouldDownloadCovers: false, shouldDownloadSubtitles: false, shouldDownloadSlideshowImages: false });
+    const NO_DL = { shouldDownloadVideos: false, shouldDownloadCovers: false, shouldDownloadSubtitles: false, shouldDownloadSlideshowImages: false };
+    const got = await runActor('clockworks~tiktok-scraper', { hashtags: cfg.tiktokHashtags || cfg.hashtags, resultsPerPage: cfg.tiktokPerTag || 30, ...NO_DL });
+    // 지켜보는 틱톡 계정의 지난주 영상
+    const accs = (cfg.tiktokAccounts || []).filter(a => /^[A-Za-z0-9._]{1,30}$/.test(a));
+    if (accs.length) {
+      try {
+        const pg = await runActor('clockworks~tiktok-scraper', { profiles: accs, profileScrapeSections: ['videos'], profileSorting: 'latest',
+          resultsPerPage: cfg.tiktokPerAccount || 10, oldestPostDateUnified: new Date(wk.from).toISOString().slice(0, 10), ...NO_DL }, { maxWaitMin: 30 });
+        console.log(`틱톡 계정 ${accs.length}개: ${pg.length}개 받음`);
+        got.push(...pg);
+      } catch (e) { console.error(`틱톡 계정 실패: ${e.message}`); }
+    }
     const seen = new Set();
     const items = got.filter(t => { const d = Date.parse(t.createTimeISO || ''); if (!t.id || seen.has(t.id) || !(d >= wk.from && d < wk.to)) return false; seen.add(t.id); return true; }).map(t => {
       const h = t.authorMeta?.name || '';

@@ -89,18 +89,28 @@ async function main() {
     } catch (e) { console.error(`#${tag} 실패: ${e.message}`); }
   }
 
+  // 해시태그 전용 도구로 태그별 인기 게시물을 받아, 올린 계정을 크리에이터 풀 후보로 쓴다 (게시물 자체는 대부분 오래된 글이라 쓰지 않는다)
+  const found = new Set();
+  try {
+    const top = await runActor('apify~instagram-hashtag-scraper', { hashtags: [...cfg.hashtags, ...brandTags], resultsType: 'posts', resultsLimit: cfg.discoverPerTag || 30 }, { maxWaitMin: 20 });
+    for (const m of top) if (m.ownerUsername && !m.error) found.add(m.ownerUsername);
+    console.log(`인기 게시물 ${top.length}개에서 계정 ${found.size}개 찾음`);
+  } catch (e) { console.error(`인기 게시물 계정 찾기 실패: ${e.message}`); }
+
   // 인스타는 로그인 없이 해시태그 게시물을 몇 개만 보여줘서, 크리에이터 풀(협업 계정 + 설정의 계정 + 해시태그에서 찾은 계정)의
   // 지난주 게시물을 계정 피드에서 직접 모은다. 지난주 것만 받으므로 비용은 실제 게시물 수만큼만 든다.
   const collab = (await readJson('config/collab_posts.json', [])).filter(p => p.platform === 'instagram' && p.account).map(p => p.account);
-  data.pool = [...new Set([...(data.pool || []), ...[...seen.values()].map(x => x.m.ownerUsername).filter(Boolean)])].slice(-(cfg.poolMax || 150));
+  data.pool = [...new Set([...(data.pool || []), ...[...seen.values()].map(x => x.m.ownerUsername).filter(Boolean), ...found])].slice(-(cfg.poolMax || 150));
   // 계정 아이디 칸에 이름(예: 'かよこ やざき')이 들어간 줄이 있으면 Apify가 요청 전체를 거절하므로, 아이디 모양인 것만 쓴다
-  const pool = [...new Set([...collab, ...(cfg.accounts || []), ...data.pool])].filter(a => /^[A-Za-z0-9._]{1,30}$/.test(a));
+  const pool = [...new Set([...collab, ...(cfg.brandAccounts || []), ...(cfg.accounts || []), ...data.pool])].filter(a => /^[A-Za-z0-9._]{1,30}$/.test(a));
   if (pool.length) {
     try {
       const got = await runActor(ACTOR, {
         directUrls: pool.map(a => `https://www.instagram.com/${a}/`), resultsType: 'posts',
         resultsLimit: cfg.perAccount || 8, onlyPostsNewerThan: `${wk.daysBack} days`, addParentData: false,
-      }, { maxWaitMin: 25 });
+      }, { maxWaitMin: 45 });
+      const bad = got.filter(m => m.error).map(m => (m.inputUrl || m.url || '').replace(/^.*instagram\.com\//, '').replace(/\/$/, ''));
+      if (bad.length) console.log(`못 찾은 계정 ${bad.length}개: ${bad.slice(0, 40).join(', ')}`);
       let n = 0;
       for (const m of got) {
         const t = Date.parse(m.timestamp || '');
