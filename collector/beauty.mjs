@@ -91,7 +91,9 @@ async function main() {
 
   // 해시태그 전용 도구로 태그별 인기 게시물을 받아, 올린 계정을 크리에이터 풀 후보로 쓴다 (게시물 자체는 대부분 오래된 글이라 쓰지 않는다)
   const found = new Set();
-  try {
+  // 비용을 줄이려고 discoverEvery 주(기본 1)마다 한 번만 찾는다
+  const every = cfg.discoverEvery || 1, wkNo = Math.floor(Date.parse(wk.start) / (7 * 864e5));
+  if (wkNo % every === 0 || force) try {
     const top = await runActor('apify~instagram-hashtag-scraper', { hashtags: [...cfg.hashtags, ...brandTags], resultsType: 'posts', resultsLimit: cfg.discoverPerTag || 30 }, { maxWaitMin: 20 });
     for (const m of top) if (m.ownerUsername && !m.error) found.add(m.ownerUsername);
     console.log(`인기 게시물 ${top.length}개에서 계정 ${found.size}개 찾음`);
@@ -102,7 +104,10 @@ async function main() {
   const collab = (await readJson('config/collab_posts.json', [])).filter(p => p.platform === 'instagram' && p.account).map(p => p.account);
   data.pool = [...new Set([...(data.pool || []), ...[...seen.values()].map(x => x.m.ownerUsername).filter(Boolean), ...found])].slice(-(cfg.poolMax || 150));
   // 계정 아이디 칸에 이름(예: 'かよこ やざき')이 들어간 줄이 있으면 Apify가 요청 전체를 거절하므로, 아이디 모양인 것만 쓴다
-  const pool = [...new Set([...collab, ...(cfg.brandAccounts || []), ...(cfg.accounts || []), ...data.pool])].filter(a => /^[A-Za-z0-9._]{1,30}$/.test(a));
+  // 협업·경쟁사·직접 넣은 계정을 먼저 넣고, 남는 자리(poolTotal까지)를 찾은 계정 중 최근 것으로 채운다
+  const fixed = [...new Set([...collab, ...(cfg.brandAccounts || []), ...(cfg.accounts || [])])].filter(a => /^[A-Za-z0-9._]{1,30}$/.test(a));
+  const extra = data.pool.filter(a => /^[A-Za-z0-9._]{1,30}$/.test(a) && !fixed.includes(a)).reverse().slice(0, Math.max(0, (cfg.poolTotal || 1e9) - fixed.length));
+  const pool = [...fixed, ...extra];
   if (pool.length) {
     try {
       const got = await runActor(ACTOR, {

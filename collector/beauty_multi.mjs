@@ -110,7 +110,7 @@ async function x(cfg, wk) {
   const day = t => new Date(t).toISOString().slice(0, 10);
   // 수집 도구가 검색 한 번에 한 페이지(20개 안팎)만 주므로, xDaily 이면 검색어를 하루 단위로 나눠 여러 번 검색한다
   const qs = cfg.xQueries || ['コスメ min_faves:100', 'メイク min_faves:100', '韓国コスメ min_faves:50'];
-  const spans = cfg.xDaily ? Array.from({ length: Math.round((wk.to - wk.from) / 864e5) }, (_, i) => [wk.from + i * 864e5, wk.from + (i + 1) * 864e5]) : [[wk.from, wk.to]];
+  const spans = cfg.xDaily ? Array.from({ length: Math.ceil((wk.to - wk.from) / (864e5 * (cfg.xDaySpan || 1))) }, (_, i) => [wk.from + i * 864e5 * (cfg.xDaySpan || 1), Math.min(wk.to, wk.from + (i + 1) * 864e5 * (cfg.xDaySpan || 1))]) : [[wk.from, wk.to]];
   const terms = spans.flatMap(([f, t]) => qs.map(q => `${q} since:${day(f + 9 * 3600e3)} until:${day(t + 9 * 3600e3)} -filter:retweets`));
   try {
     // tweet-scraper는 무료 플랜에서 예시만 줘서 결과당 과금인 twitter-scraper-lite를 쓴다. 검색어마다 따로 돌린다
