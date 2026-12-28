@@ -107,6 +107,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           cp config/collab_posts.json docs/data/collab_posts.json
           if [ -d /tmp/sb/seeding ]; then python3 tools/seeding_sync.py metrics /tmp/sb /tmp/sbm.json && python3 tools/supabase_sync.py push /tmp/sbm.json || echo '웹판 성과 기록 실패'; fi
+          if [ -d /tmp/sb/seeding ]; then python3 tools/seeding_sync.py fixhandles /tmp/sb /tmp/sbh.json && python3 tools/supabase_sync.py push /tmp/sbh.json || echo '계정 아이디 고치기 실패'; fi
           python3 tools/build_radar.py || true
           git add docs/data docs/app config/collab_posts.json 2>/dev/null || git add docs/data
           git diff --cached --quiet || git commit -m "데이터 수집 $(date -u +%F)"

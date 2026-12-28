@@ -81,8 +81,36 @@ def cmd_metrics(folder, out):
     json.dump(writes, open(out, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
     print(f'성과 {len(writes)}개 → {out}')
 
+def cmd_fixhandles(folder, out):
+    """인스타 계정 칸에 아이디 대신 이름(예: 'かよこ やざき')이 들어간 줄을, 수집된 소재의 실제 작성자 아이디로 바꾼다.
+    원래 적힌 이름은 이름 칸이 비어 있으면 거기로 옮긴다."""
+    ig = load('docs/data/instagram.json', {}).get('posts', {})
+    writes = []
+    for f in glob.glob(os.path.join(folder, '*', '*.json')):
+        col, did = os.path.basename(os.path.dirname(f)), os.path.basename(f)[:-5]
+        if col not in ('seeding', 'collab'):
+            continue
+        d = load(f, None)
+        if not isinstance(d, dict) or not d.get('handle') or (d.get('pf') or 'instagram') != 'instagram':
+            continue
+        if re.fullmatch(r'[A-Za-z0-9._]{1,30}', d['handle']):
+            continue
+        owners = {(ig.get(key(p.get('url')).split(':', 1)[1]) or {}).get('account') for p in d.get('posts') or [] if (key(p.get('url')) or '').startswith('ig:')} - {None, ''}
+        if len(owners) != 1:
+            print(f"아이디를 못 찾음: {d['handle']} ({col}/{did})"); continue
+        new = owners.pop()
+        print(f"{d['handle']} → {new}")
+        if not d.get('name'):
+            d['name'] = d['handle']
+        d['handle'] = new
+        writes.append({'collection': col, 'doc_id': did, 'data': d})
+    json.dump(writes, open(out, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+    print(f'계정 아이디 고침 {len(writes)}개 → {out}')
+
 if __name__ == '__main__':
     if sys.argv[1] == 'config':
         cmd_config(sys.argv[2])
+    elif sys.argv[1] == 'fixhandles':
+        cmd_fixhandles(sys.argv[2], sys.argv[3])
     else:
         cmd_metrics(sys.argv[2], sys.argv[3])

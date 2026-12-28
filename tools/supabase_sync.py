@@ -40,7 +40,7 @@ def pull(folder):
 def push(batch):
     w = json.load(open(batch, encoding='utf-8'))
     upsert([{'col': x['collection'], 'id': x['doc_id'], 'data': x['data']} for x in w])
-    print(f'seeding_metrics {len(w)}개 올림')
+    print(f'문서 {len(w)}개 올림 ({", ".join(sorted({x["collection"] for x in w})) or "-"})')
 
 def imp(folder):
     rows = []
