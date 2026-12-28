@@ -839,7 +839,7 @@ header.top .ctlrow{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
         <label>콘텐츠 유형<select id="ir-type" data-logo><option value="ig_feed">인스타그램 피드</option><option value="ig_reels">인스타그램 릴스</option><option value="yt_long">유튜브 영상(롱폼)</option><option value="yt_shorts">유튜브 쇼츠</option><option value="x">엑스 콘텐츠</option><option value="tiktok">틱톡 콘텐츠</option></select></label>
         <label>카테고리<select id="ir-cat"><option value="all">뷰티 전체</option><option value="makeup">메이크업</option><option value="skin">스킨케어</option><option value="life">라이프·하울</option></select></label>
         <label>사용언어<select id="ir-lang"><option value="all">전체</option><option value="한국어">한국어</option><option value="일본어">일본어</option></select></label>
-        <label>기준 지표<select id="ir-metric"><option value="eng">평균 인게이지먼트 수</option><option value="followers">팔로워 수</option><option value="likes">평균 좋아요 수</option><option value="vviews">평균 동영상 조회 수</option></select></label>
+        <label>기준 지표<select id="ir-metric"><option value="eng">평균 인게이지먼트 수</option><option value="followers">팔로워 수</option><option value="likes">평균 좋아요 수</option><option value="vviews">평균 동영상 조회 수</option><option value="shares">평균 공유 수</option></select></label>
       </div>
     </section>
     <div class="gbar">
@@ -2103,8 +2103,8 @@ header.top .ctlrow{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
       const P = MONTHS[mi], ps = (RBY.get(c.plat + ':' + c.handle) || []).filter(x => { const t = new Date(x.date); return t >= P.s && t <= P.e && ctypeOf(x) === type; });
       if (!ps.length) return null;
       const av = a => Math.round(a.reduce((x, y) => x + y, 0) / a.length);
-      const vs = ps.map(x => x.views).filter(v => v != null);
-      return {followers:c.followers, likes:av(ps.map(x => x.likes)), vviews:vs.length ? av(vs) : null, eng:av(ps.map(x => x.likes + x.comments))};
+      const vs = ps.map(x => x.views).filter(v => v != null), ss = ps.map(x => x.shares).filter(v => v != null);
+      return {followers:c.followers, likes:av(ps.map(x => x.likes)), vviews:vs.length ? av(vs) : null, shares:ss.length ? av(ss) : null, eng:av(ps.map(x => x.likes + x.comments))};
     }
     const r = seeded(c.handle + '|' + MONTHS[mi].m + '|' + type);
     if (r() < 0.12) return null; // 그 달에 해당 유형 게시물이 없던 계정
@@ -2114,7 +2114,8 @@ header.top .ctlrow{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
     const vviews = r() > 0.1 ? Math.round(c.avg * mult * (feed ? 0.9 : 1.3)) : 0;
     const vlikes = vviews ? Math.round(vviews * c.er / 100 * (0.7 + r() * 0.5)) : 0;
     const comments = Math.round((likes || vlikes) * (0.02 + r() * 0.05));
-    return {followers, likes:feed ? likes : vlikes, vviews:feed ? null : vviews, eng:(feed ? likes : vlikes) + comments};
+    const shares = feed ? null : Math.round((likes || vlikes) * (0.03 + r() * 0.08));
+    return {followers, likes:feed ? likes : vlikes, vviews:feed ? null : vviews, shares, eng:(feed ? likes : vlikes) + comments};
   }
   function irList(mi){
     const pf = IRTYPE[irs.type];
@@ -2131,7 +2132,7 @@ header.top .ctlrow{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
     const hasG = groupOptions('ir-group', pf);
     [...irs.sel].forEach(h => { if (!cur.some(x => x.c.handle === h)) irs.sel.delete(h); });
     document.querySelector('[data-rk="ir-save"]').disabled = !irs.sel.size || !hasG;
-    const cols = [['eng','평균 인게이지먼트 수'],['followers','팔로워 수'],['likes','평균 좋아요 수'],['vviews','평균 동영상 조회 수']];
+    const cols = [['eng','평균 인게이지먼트 수'],['followers','팔로워 수'],['likes','평균 좋아요 수'],['vviews','평균 동영상 조회 수'],['shares','평균 공유 수']];
     const all = cur.length && cur.every(x => irs.sel.has(x.c.handle));
     document.getElementById('ir-table').innerHTML = `<thead><tr><th><input type="checkbox" data-irall aria-label="전체 선택"${all ? ' checked' : ''}> No.</th><th>계정</th>${cols.map(([k,n]) => `<th class="num${k === irs.metric ? ' on' : ''}">${k === irs.metric ? '<span class="irtro" aria-label="기준 지표">🏆</span> ' : ''}${n}</th>`).join('')}</tr></thead><tbody>` +
       (cur.length ? cur.map((x,i) => {
@@ -2140,7 +2141,7 @@ header.top .ctlrow{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
         return `<tr><td><label class="gaddrow"><input type="checkbox" data-irsel="${esc(x.c.handle)}"${irs.sel.has(x.c.handle) ? ' checked' : ''} aria-label="${esc(x.c.handle)} 선택"> <b>${i + 1}</b>${chg}</label></td>
           <td><a class="acc acclink" href="${esc(profileUrl(pf, x.c.handle))}" target="_blank" rel="noopener" title="${esc(x.c.handle)} 계정 열기">${avatarHtml(x.c, pf)}<span><b>${esc(x.c.handle)}</b><small>${esc(x.c.persona)}</small></span></a></td>
           ${cols.map(([k]) => `<td class="num${k === irs.metric ? ' on' : ''}">${x.s[k] == null ? '-' : fmtC(x.s[k])}</td>`).join('')}</tr>`;
-      }).join('') : '<tr><td colspan="6" class="empty">조건에 맞는 인플루언서가 없어요. 카테고리나 언어를 넓혀 보세요.</td></tr>') + '</tbody>';
+      }).join('') : '<tr><td colspan="7" class="empty">조건에 맞는 인플루언서가 없어요. 카테고리나 언어를 넓혀 보세요.</td></tr>') + '</tbody>';
   }
 
   // ---------- 콘텐츠 (콘텐츠 랭킹·브랜드 점유 공통 데이터) ----------
