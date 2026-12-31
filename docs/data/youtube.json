@@ -308,6 +308,10 @@
    "2026-12-30": {
     "count": 2,
     "capped": false
+   },
+   "2026-12-31": {
+    "count": 3,
+    "capped": false
    }
   },
   "twoslashfour": {
@@ -616,6 +620,10 @@
     "capped": false
    },
    "2026-12-30": {
+    "count": 0,
+    "capped": false
+   },
+   "2026-12-31": {
     "count": 0,
     "capped": false
    }
@@ -927,6 +935,10 @@
    },
    "2026-12-30": {
     "count": 0,
+    "capped": false
+   },
+   "2026-12-31": {
+    "count": 1,
     "capped": false
    }
   }
@@ -1398,6 +1410,12 @@
      "views": 13554,
      "likes": 238,
      "comments": 6
+    },
+    {
+     "date": "2027-01-01",
+     "views": 13556,
+     "likes": 238,
+     "comments": 6
     }
    ]
   },
@@ -1867,6 +1885,12 @@
      "views": 736513,
      "likes": 4388,
      "comments": 287
+    },
+    {
+     "date": "2027-01-01",
+     "views": 736789,
+     "likes": 4390,
+     "comments": 287
     }
    ]
   },
@@ -1934,9 +1958,15 @@
      "views": 457037,
      "likes": 2537,
      "comments": 127
+    },
+    {
+     "date": "2027-01-01",
+     "views": 457624,
+     "likes": 2543,
+     "comments": 127
     }
    ]
   }
  },
- "updatedAt": "2026-12-30T23:51:04.781Z"
+ "updatedAt": "2026-12-31T21:28:22.816Z"
 }
